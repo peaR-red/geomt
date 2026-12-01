@@ -1,0 +1,7 @@
+// expect: E107
+// why: Everything a method declares must use scratch names; `c` is a global-style name declared inside a body.
+method foo: (point._a, point._b) -> point._m
+{
+  point: c
+  dist(_a, _m) = dist(_m, _b)
+}

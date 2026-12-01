@@ -1,0 +1,5 @@
+// expect: E301
+// why: an angle below 90 degrees and above 100 degrees.
+point: A, B, C
+angle(A, B, C) < 90°
+angle(A, B, C) > 100°

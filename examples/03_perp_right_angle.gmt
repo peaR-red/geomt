@@ -1,0 +1,11 @@
+// Using the standard-library `perp`, and checking it from the outside.
+import: perp -> basic
+
+point: A, B
+line: l, m
+point: .perp(l, m) -> P   // l and m are perpendicular at P
+l.points(A)
+m.points(B)
+
+// angle(A,P,B) = 90°        // consistent: GeoMT says VALID
+angle(A,P,B) = 60°     // try it: GeoMT says INVALID (no such configuration)

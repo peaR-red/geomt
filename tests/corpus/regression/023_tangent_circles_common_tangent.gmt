@@ -1,0 +1,10 @@
+// expect: VALID
+// why: Two circles tangent to a line l at the same point T have centres on the perpendicular n at T, and the radius to T meets l at 90 degrees.
+import: perp -> basic
+point: O1, O2
+line: l, n
+point: .perp(l, n) -> T
+n.points(O1, O2)
+circle: .rad(O1, T) -> p, .rad(O2, T) -> q
+point: {l} -> S
+angle(O1, T, S) = 90°

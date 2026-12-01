@@ -1,0 +1,65 @@
+// expect: E401
+// assert: G5=false
+// why: IMO 2024 Shortlist G5 as first written. The method `bisector` takes `point: {_f,_g} -> _d`, which also admits
+// why: `_d = _a` (both circles pass through `_a`); `.points(_a,_d)` is then an arbitrary line through the apex, and
+// why: the realizations are not the figure of the problem (the incentre is not the incentre). GeoMT reports the
+// why: consequence (G5 false) and, since v0.1.7, the cause (W403: the scratch point coincides with the apex).
+
+// IMO 2024 Shortlist - G5
+// Let ABC be a triangle with incentre I, and let Ω be the circumcircle of triangle BIC.
+// Let K be a point in the interior of segment BC such that angle BAK < angle KAC. The angle bisector
+// of angle BKA intersects Ω at points W and X such that A and W lie on the same side of
+// BC, and the angle bisector of angle CKA intersects Ω at points Y and Z such that A and Y
+// lie on the same side of BC.
+// Prove that angle WAY = angle ZAX.
+
+import: (perp, between, beyond) -> basic
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+// angle bisector of _b_a_c
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_a,_b) -> _k
+    circle: .rad(_a,_k) -> _h
+
+    line: .points(_a,_b) -> _l, .points(_a,_c) -> _m
+    point: {_h,_l} -> _x, {_h,_m} -> _y
+
+    circle: .rad([_x,_y],_a) -> _f; _g
+    point: {_f,_g} -> _d
+    _j.points(_a,_d)
+  }
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+point: A, B, C
+point: .incenter(A,B,C) -> I
+circle: .points(B,I,C) -> Ω
+
+point: .between(B,C) && (angle(B,A,_) < angle(_,A,C)) -> K
+
+line: .bisector(B,K,A) -> l
+line: .bisector(C,K,A) -> m
+// ROADMAP: more compact syntax (could be deferred until at most v0.2); both
+//   point: {l,Ω} -> W; dist(W,K) < dist(_,K) -> X
+// and
+//   point: {l,Ω} && dist(_1,K) < dist(_2,K) -> W; X
+// are equivalent actions
+point: {l,Ω} -> W, {l,Ω} && dist(W,A) < dist(_,A) -> X
+point: {m,Ω} -> Y, {m,Ω} && dist(Y,A) < dist(_,A) -> Z
+
+// We synthetically recreate the criterion for "same side" here, using an aux. object
+line: .points(B,C) -> BC, .points(A,W) -> AW, .points(A,Y) -> AY
+point: {BC,AW} && .beyond(A,W) -> C1
+point: {BC,AY} && .beyond(A,Y) -> C2
+
+assert G5:
+  { angle(W,A,Y) = angle(Z,A,X) }

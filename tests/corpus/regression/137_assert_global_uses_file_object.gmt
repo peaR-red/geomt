@@ -1,0 +1,8 @@
+// expect: E101
+// why: a global assertion speaks about its parameters only; it cannot mention the file's objects
+point: A, B
+
+assert G: (point._a)
+  {
+    dist(_a, A) = dist(A, _a)
+  }

@@ -1,0 +1,5 @@
+// expect: VALID
+// why: repeating an absolute length is redundant, not contradictory.
+point: A, B
+dist(A, B) = 3
+dist(A, B) = 3

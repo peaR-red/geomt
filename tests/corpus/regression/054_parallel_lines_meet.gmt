@@ -1,0 +1,16 @@
+// expect: E302|E301
+// why: A line m through M parallel to BC and a point on both m and BC: parallel lines meet only if they coincide. (The engine may report this as E301 when the search stalls next to the degenerate solution; both reject the program.)
+import: (perp, midpoint) -> basic
+method parallel: (point._p, line._l) -> line._m
+{
+  line: _k
+  point: .perp(_l, _k) -> _f
+  _k.points(_p, _f)
+  _p.perp(_k, _m)
+}
+
+point: A, B, C
+point: .midpoint(A, B) -> M
+line: .points(B, C) -> a
+line: .parallel(M, a) -> m
+point: {m, a} -> X

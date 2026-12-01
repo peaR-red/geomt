@@ -1,0 +1,4 @@
+// expect: E302
+// why: dist(A,B) = 0 is satisfiable only when the distinct points A and B coincide.
+point: A, B
+dist(A, B) = 0

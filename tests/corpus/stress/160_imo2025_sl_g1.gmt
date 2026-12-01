@@ -1,0 +1,64 @@
+// expect: VALID
+// assert: G1=forced
+// IMO 2025 Shortlist - G1 (stress case for v0.1.6): the assertion states that *some* line passes through A, P, Q,
+// i.e. with a scratch witness inside the assertion.  (Declaring `line: g` in the file and asserting `g.points(A,P,Q)`
+// speaks about an arbitrary line g and is false; see regression/140_assert_free_line_trap.gmt.)
+// IMO 2025 Shortlist - G1
+import: (perp, between) -> basic
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+method circumcircle_c: (point._a, point._b, point._c) -> (circle._h, point._x)
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+    _h.rad(_x,_a)
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(B,A,C) > 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(B,A,C)))
+
+line: .points(A,B) -> l, .points(B,C) -> m, .points(A,C) -> n
+
+circle: .points(B,C) -> h
+point: {h,l} && .between(A,B) -> D, {h,n} && .between(A,C) -> E
+
+circle: .circumcircle(A,D,E) -> j
+point: {j,m} && .between(B,C) -> X
+point: {j,m} && .between(X,C) -> Y
+
+(circle, point): .circumcircle_c(B,D,X) -> (Ω, O_1)
+(circle, point): .circumcircle_c(C,E,Y) -> (Γ, O_2)
+
+point: P
+line: .points(P,D) -> l1, .points(O_1,D) -> l2
+D.perp(l1,l2)
+line: .points(P,E) -> m1, .points(O_2,E) -> m2
+E.perp(m1,m2)
+
+point: Q
+line: .points(Q,B) -> n1, .points(O_1,B) -> n2
+B.perp(n1,n2)
+line: .points(Q,C) -> p1, .points(O_2,C) -> p2
+C.perp(p1,p2)
+
+assert G1:
+  { line: _g
+    _g.points(A,P,Q) }

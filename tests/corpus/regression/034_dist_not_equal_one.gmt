@@ -1,0 +1,4 @@
+// expect: VALID
+// why: dist(A,B) != 1 is only a genericity assertion; the scale is free so AB can be any other length.
+point: A, B
+dist(A, B) != 1

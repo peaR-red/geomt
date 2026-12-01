@@ -1,0 +1,4 @@
+// expect: E124
+// why: The module basic exists but has no method named nosuchmethod.
+import: nosuchmethod -> basic
+point: A

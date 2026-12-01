@@ -1,0 +1,12 @@
+// expect: E401
+// assert: Hyp=false
+// why: absolute lengths: the hypotenuse of a 3-4 right triangle is not 6
+point: A, B, C
+dist(A, B) = 3
+dist(B, C) = 4
+angle(A, B, C) = 90
+
+assert Hyp:
+  {
+    dist(A, C) = 6
+  }

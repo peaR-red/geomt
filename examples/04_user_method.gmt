@@ -1,0 +1,18 @@
+// A user-defined method built from another one: the parallel through P to l.
+import: perp -> basic
+
+method parallel: (point._p, line._l) -> line._m
+{
+  line: _k
+  point: .perp(_l, _k) -> _f   // _k is perpendicular to _l ...
+  _k.points(_p)                // ... and passes through _p
+  _p.perp(_k, _m)              // _m is perpendicular to _k at _p, hence parallel to _l
+}
+
+point: P
+line: l
+line: .parallel(P, l) -> m
+
+// Parallel lines share no point unless they coincide, so GeoMT reports E302
+// ("lines l and m coincide"). Comment the next line out and the figure is valid.
+point: {l, m} -> X

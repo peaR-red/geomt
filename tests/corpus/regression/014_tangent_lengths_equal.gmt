@@ -1,0 +1,6 @@
+// expect: VALID
+// why: The two tangent segments from an external point P to a circle are equal (tangency expressed as the radius meeting the tangent at 90 degrees).
+point: O, R, P
+circle: .rad(O, R) -> c
+point: {c} && (angle(O, _, P) = 90°) -> T; U
+dist(P, T) = dist(P, U)

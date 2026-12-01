@@ -1,0 +1,7 @@
+// expect: E101
+// why: A global used in a method body must be declared before the method; P is declared only after it, so it is undefined at definition time.
+method through_p: (line._l) -> point._x
+{
+  _l.points(_x, P)
+}
+point: P

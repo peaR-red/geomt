@@ -1,0 +1,7 @@
+// expect: VALID
+// why: three absolute lengths of a right triangle; dist(A,C) = 5 is a consequence (Pythagoras) of the other statements, i.e. redundant but consistent.
+point: A, B, C
+angle(A, B, C) = 90°
+dist(A, B) = 3
+dist(B, C) = 4
+dist(A, C) = 5

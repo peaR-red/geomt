@@ -1,0 +1,41 @@
+// GeoMT standard module: basic.gmt
+// Only methods live here; modules never declare global objects.
+
+// _a is the foot of the perpendicular: lines _l and _m meet at _a at a right angle.
+method perp: (line._l, line._m) -> point._a
+{
+  point: _b
+  _l.points(_a, _b)
+
+  point: {_l} && (dist(_a, _) = dist(_a, _b)) -> _d
+  circle: .rad(_b, _d) -> _g, .rad(_d, _b) -> _h
+  point: {_g, _h} -> _x
+
+  _m.points(_a, _x)
+}
+
+// _m is the midpoint of segment _a_b
+method midpoint: (point._a, point._b) -> point._m
+{
+  line: .points(_a, _b) -> _l
+  _l.points(_m)
+  dist(_a, _m) = dist(_b, _m)
+}
+
+// _b lies strictly between _a and _c  (on segment _a_c)
+method between: (point._a, point._c) -> point._b
+{
+  line: .points(_a, _c) -> _l
+  _l.points(_b)
+  dist(_a, _b) < dist(_a, _c)
+  dist(_b, _c) < dist(_a, _c)
+}
+
+// _c lies on line _a_b strictly beyond _b, as seen from _a
+method beyond: (point._a, point._b) -> point._c
+{
+  line: .points(_a, _b) -> _l
+  _l.points(_c)
+  dist(_a, _c) > dist(_a, _b)
+  dist(_b, _c) < dist(_a, _c)
+}

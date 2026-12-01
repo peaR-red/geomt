@@ -1,0 +1,8 @@
+// expect: VALID
+// why: a right triangle with legs 3 and 4 forces the hypotenuse: `dist(A,C) = 5` is not a free premise (info I340 with the
+// why: note that the number is determined by the earlier statements).
+point: A, B, C
+angle(A,B,C) = 90
+dist(A,B) = 3
+dist(B,C) = 4
+dist(A,C) = 5

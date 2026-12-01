@@ -1,0 +1,52 @@
+// expect: VALID
+// assert: G5=partial
+// why: IMO 2025 Shortlist G5 as first written: the convexity conditions do not force a convex quadrilateral, so the
+// why: assertion holds in some configurations only (partial). v0.1.5 reported a false E401 on one seed (the pool collapsed
+// why: at an equation-only stage: Levenberg-Marquardt fled to a root at infinity) and v0.1.6 a false "forced" on another
+// why: (the other chamber was never sampled; v0.1.7: pool regrowth, path following, targeted discovery).
+// IMO 2025 Shortlist - G5
+import: perp -> basic
+method parallel: (point._p, line._l) -> line._m
+  {
+    line: _k
+    point: .perp(_l, _k) -> _f
+    _k.points(_p)
+    _p.perp(_k, _m)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+point: A, B, C, D
+
+angle(A,D,C) < 180
+angle(A,D,C) > 90
+angle(D,A,B) < 90
+(angle(A,B,C) + angle(B,C,D) + angle(D,A,B)) < 270
+
+line: .points(A,C) -> AC
+point: {AC} -> X; Y
+
+angle(A,D,X) = 90
+angle(Y,D,C) = angle(A,D,X)
+angle(C,A,D) = angle(C,B,X)
+angle(D,C,A) = angle(Y,B,A)
+
+point: .circumcenter(B,X,Y) -> O
+
+line: .perp_bis(A,C) -> p, .parallel(O,AC) -> q
+point: {p,q} -> R
+
+assert G5:
+  { angle(D,R,O) = angle(B,R,O) }

@@ -1,0 +1,345 @@
+from __future__ import annotations
+
+import itertools
+import math
+from collections import defaultdict
+from dataclasses import dataclass
+
+from .ir import LInc, LEq
+
+FACT_EPS = 1e-7
+ANGLE_EPS = 1e-7
+ORDER_EPS = 1e-7
+
+
+@dataclass(frozen=True)
+class Fact:
+    kind: str
+    args: tuple
+
+    @property
+    def key(self):
+        return (self.kind, self.args)
+
+    def text(self, byid):
+        if self.kind == "inc":
+            p, c = byid[self.args[0]], byid[self.args[1]]
+            return f"{p.name} lies on {c.kind} {c.name}"
+        if self.kind == "col":
+            a, b, c = (byid[i].name for i in self.args)
+            return f"{a}, {b}, {c} are collinear"
+        if self.kind == "between":
+            a, b, c = (byid[i].name for i in self.args)
+            return f"{b} lies between {a} and {c}"
+        if self.kind == "eqdist":
+            (a, b), (c, d) = self.args
+            return f"dist({byid[a].name},{byid[b].name}) = dist({byid[c].name},{byid[d].name})"
+        if self.kind == "eqangle":
+            (a, b, c), (d, e, f) = self.args
+            return (f"angle({byid[a].name},{byid[b].name},{byid[c].name}) = "
+                    f"angle({byid[d].name},{byid[e].name},{byid[f].name})")
+        raise ValueError(f"unknown fact kind: {self.kind}")
+
+
+@dataclass(frozen=True)
+class FactResult:
+    fact: Fact
+    support: int
+    total: int
+    classification: str
+    where: frozenset = frozenset()
+
+    def render(self, byid):
+        return f"{self.classification}: {self.fact.text(byid)}" + (
+            f" [{self.support}/{self.total} realizations]" if self.classification == "partial" else "")
+
+
+def _scale(objs, off, x):
+    pts = [off[o.id] for o in objs if o.kind == "point"]
+    if len(pts) < 2:
+        return 1.0
+    return max(1.0, max(math.hypot(x[a] - x[b], x[a + 1] - x[b + 1])
+                        for a, b in itertools.combinations(pts, 2)))
+
+
+def _line_value(o, off, x):
+    i = off[o.id]
+    return x[i], x[i + 1]
+
+
+def _point_value(o, off, x):
+    i = off[o.id]
+    return x[i], x[i + 1]
+
+
+def _distance(a, b, off, x):
+    ax, ay = _point_value(a, off, x)
+    bx, by = _point_value(b, off, x)
+    return math.hypot(ax - bx, ay - by)
+
+
+def _angle(a, v, c, off, x):
+    ax, ay = _point_value(a, off, x)
+    vx, vy = _point_value(v, off, x)
+    cx, cy = _point_value(c, off, x)
+    ux, uy = ax - vx, ay - vy
+    wx, wy = cx - vx, cy - vy
+    den = math.hypot(ux, uy) * math.hypot(wx, wy)
+    if den < 1e-14:
+        return float("nan")
+    q = max(-1.0, min(1.0, (ux * wx + uy * wy) / den))
+    return math.acos(q)
+
+
+def _incidence(p, c, off, x):
+    a, b = off[p.id], off[c.id]
+    if c.kind == "line":
+        return abs(math.cos(x[b]) * x[a] + math.sin(x[b]) * x[a + 1] - x[b + 1])
+    return abs(math.hypot(x[a] - x[b], x[a + 1] - x[b + 1]) - math.exp(min(max(x[b + 2], -40.0), 40.0)))
+
+
+def _collinear(a, b, c, off, x):
+    ax, ay = _point_value(a, off, x)
+    bx, by = _point_value(b, off, x)
+    cx, cy = _point_value(c, off, x)
+    return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+
+def _between(a, b, c, off, x, tol):
+    if abs(_collinear(a, b, c, off, x)) > tol * tol:
+        return False
+    ax, ay = _point_value(a, off, x)
+    bx, by = _point_value(b, off, x)
+    cx, cy = _point_value(c, off, x)
+    ux, uy = ax - bx, ay - by
+    vx, vy = cx - bx, cy - by
+    return ux * vx + uy * vy < -(tol * tol)
+
+
+def _seg_key(a, b):
+    return (a.id, b.id) if a.id < b.id else (b.id, a.id)
+
+
+def _angle_key(a, v, c):
+    return ((a.id, v.id, c.id) if a.id < c.id else (c.id, v.id, a.id))
+
+
+def _declared_incidence(pos):
+    return {(l.p.id, l.c.id) for l in pos if isinstance(l, LInc) and l.pos}
+
+
+def _declared_scalar_equalities(pos):
+    eqdist, eqangle = set(), set()
+    for l in pos:
+        if not isinstance(l, LEq) or not l.pos:
+            continue
+        a, b = l.a, l.b
+        if a[0] == b[0] == "d":
+            sa = tuple(sorted((a[1].id, a[2].id)))
+            sb = tuple(sorted((b[1].id, b[2].id)))
+            if sa != sb:
+                eqdist.add(tuple(sorted((sa, sb))))
+        elif a[0] == b[0] == "a":
+            aa = _angle_key(a[1], a[2], a[3])
+            ab = _angle_key(b[1], b[2], b[3])
+            if aa != ab:
+                eqangle.add(tuple(sorted((aa, ab))))
+    return eqdist, eqangle
+
+
+def _declared_lines(pos):
+    out = defaultdict(set)
+    for l in pos:
+        if isinstance(l, LInc) and l.pos and l.c.kind == "line" and not l.c.hidden and not l.p.hidden:
+            out[l.c.id].add(l.p.id)
+    return out
+
+
+def _group_equal(values, tol):
+    finite = [(k, v) for k, v in values if math.isfinite(v)]
+    finite.sort(key=lambda kv: kv[1])
+    groups = []
+    for k, v in finite:
+        if not groups or abs(v - groups[-1][0][0]) > tol:
+            groups.append([(v, k)])
+        else:
+            groups[-1].append((v, k))
+    return [[k for _, k in g] for g in groups if len(g) >= 2]
+
+
+def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
+    vis = [o for o in objs if not o.hidden]
+    pts = [o for o in vis if o.kind == "point"]
+    curves = [o for o in vis if o.kind in ("line", "circle")]
+    scale = _scale(vis, off, x)
+    tol = FACT_EPS * scale
+    col_tol = FACT_EPS * scale
+    angle_tol = ANGLE_EPS
+    order_tol = ORDER_EPS * scale
+    out = set()
+
+    for p in pts:
+        for c in curves:
+            key = (p.id, c.id)
+            if key in declared_inc:
+                continue
+            if _incidence(p, c, off, x) < tol:
+                out.add(Fact("inc", key))
+
+    for a, b, c in itertools.combinations(pts, 3):
+        if abs(_collinear(a, b, c, off, x)) < col_tol * scale:
+            ids = tuple(sorted((a.id, b.id, c.id)))
+            if not any({a.id, b.id, c.id} <= pids for pids in declared_lines.values()):
+                out.add(Fact("col", ids))
+            for middle, left, right in ((a, b, c), (b, a, c), (c, a, b)):
+                if _between(left, middle, right, off, x, order_tol):
+                    ends = (left.id, right.id) if left.id < right.id else (right.id, left.id)
+                    out.add(Fact("between", (ends[0], middle.id, ends[1])))
+
+    segs = list(itertools.combinations(pts, 2))
+    values = [(_seg_key(a, b), _distance(a, b, off, x)) for a, b in segs]
+    for group in _group_equal(values, tol):
+        for sa, sb in itertools.combinations(group, 2):
+            key = tuple(sorted((sa, sb)))
+            if key not in declared_eqdist:
+                out.add(Fact("eqdist", key))
+
+    angles = []
+    for v in pts:
+        others = [p for p in pts if p.id != v.id]
+        for a, c in itertools.combinations(others, 2):
+            value = _angle(a, v, c, off, x)
+            if math.isfinite(value):
+                angles.append((_angle_key(a, v, c), value))
+    for group in _group_equal(angles, angle_tol):
+        for aa, ab in itertools.combinations(group, 2):
+            key = tuple(sorted((aa, ab)))
+            if key not in declared_eqangle:
+                out.add(Fact("eqangle", key))
+
+    return out
+
+
+def analyze_facts(objs, off, realizations, pos):
+    if not realizations:
+        return []
+
+    byid = {o.id: o for o in objs}
+    declared_inc = _declared_incidence(pos)
+    declared_eqdist, declared_eqangle = _declared_scalar_equalities(pos)
+    declared_lines = _declared_lines(pos)
+
+    support = defaultdict(set)
+    for j, x in enumerate(realizations):
+        for fact in _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
+            support[fact.key].add(j)
+
+    total = len(realizations)
+    results = []
+    exact_kinds = {"inc", "col", "eqdist", "eqangle"}
+    for key, where in support.items():
+        fact, count = Fact(*key), len(where)
+        if count == total:
+            results.append(FactResult(fact, count, total, "forced", frozenset(where)))
+        elif fact.kind in exact_kinds and count >= 2:
+            results.append(FactResult(fact, count, total, "partial", frozenset(where)))
+
+    kind_order = {"inc": 0, "col": 1, "eqdist": 2, "eqangle": 3, "between": 4}
+    results.sort(key=lambda r: (0 if r.classification == "forced" else 1,
+                                kind_order.get(r.fact.kind, 99), r.fact.text(byid)))
+    return results
+
+
+def sample_fact_sets(objs, off, realizations, pos):
+    di = _declared_incidence(pos)
+    de, da = _declared_scalar_equalities(pos)
+    dl = _declared_lines(pos)
+    return [{f.key for f in _sample_facts(objs, off, x, di, de, da, dl)} for x in realizations]
+
+
+KIND_ORDER = {"inc": 0, "col": 1, "eqdist": 2, "eqangle": 3, "between": 4}
+
+
+class _UF:
+    def __init__(self):
+        self.p = {}
+
+    def find(self, a):
+        self.p.setdefault(a, a)
+        while self.p[a] != a:
+            self.p[a] = self.p[self.p[a]]
+            a = self.p[a]
+        return a
+
+    def union(self, a, b):
+        self.p[self.find(a)] = self.find(b)
+
+
+def merge_facts(items, byid):
+    by_tok = defaultdict(list)
+    for f, tok in items:
+        by_tok[tok].append(f)
+    out = []
+    nm = lambda i: byid[i].name
+    for tok, fs in by_tok.items():
+        uf_d, uf_a, inc, cols, rest = _UF(), _UF(), defaultdict(list), [], []
+        edges_d, edges_a = [], []
+        for f in fs:
+            if f.kind == "eqdist":
+                (a, b) = f.args
+                uf_d.union(a, b)
+                edges_d.append(f)
+            elif f.kind == "eqangle":
+                (a, b) = f.args
+                uf_a.union(a, b)
+                edges_a.append(f)
+            elif f.kind == "inc":
+                inc[f.args[1]].append(f)
+            elif f.kind == "col":
+                cols.append(f)
+            else:
+                rest.append(f)
+        for uf, edges, kind, show in ((uf_d, edges_d, "eqdist", lambda e: f"dist({nm(e[0])},{nm(e[1])})"),
+                                      (uf_a, edges_a, "eqangle",
+                                       lambda e: f"angle({nm(e[0])},{nm(e[1])},{nm(e[2])})")):
+            comp = defaultdict(list)
+            for f in edges:
+                comp[uf.find(f.args[0])].append(f)
+            for fl in comp.values():
+                members = sorted({m for f in fl for m in f.args}, key=show)
+                out.append((" = ".join(show(m) for m in members), fl, tok, kind))
+        for cid, fl in inc.items():
+            c = byid[cid]
+            pts = sorted((nm(f.args[0]) for f in fl))
+            txt = (f"{pts[0]} lies on {c.kind} {c.name}" if len(pts) == 1
+                   else f"{', '.join(pts)} lie on {c.kind} {c.name}")
+            out.append((txt, fl, tok, "inc"))
+        sets = []
+        for f in cols:
+            t = set(f.args)
+            merged = [u for u in sets if len(u[0] & t) >= 2]
+            for u in merged:
+                sets.remove(u)
+                t |= u[0]
+            sets.append((t, [g for u in merged for g in u[1]] + [f]))
+        for t, fl in sets:
+            names = sorted(nm(i) for i in t)
+            out.append((f"{', '.join(names)} are collinear", fl, tok, "col"))
+        for f in rest:
+            out.append((f.text(byid), [f], tok, f.kind))
+    out.sort(key=lambda r: (KIND_ORDER.get(r[3], 99), r[0]))
+    return [(t, fl, tok) for t, fl, tok, _ in out]
+
+
+def compact_lines(results, byid):
+    items = [(r.fact, (r.classification, r.where if r.classification == "partial" else frozenset())) for r in results]
+    byfact = {r.fact: r for r in results}
+    lines = []
+    for cls in ("forced", "partial"):
+        for text, fl, tok in merge_facts([i for i in items if i[1][0] == cls], byid):
+            if cls == "forced":
+                lines.append(f"forced: {text}")
+            else:
+                r = byfact[fl[0]]
+                lines.append(f"partial: {text} [{r.support}/{r.total} realizations]")
+    return lines

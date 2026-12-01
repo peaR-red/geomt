@@ -1,0 +1,7 @@
+// expect: E301
+// why: legs 3 and 4 at a right angle force a hypotenuse of 5, not 6.
+point: A, B, C
+angle(A, B, C) = 90°
+dist(A, B) = 3
+dist(B, C) = 4
+dist(A, C) = 6

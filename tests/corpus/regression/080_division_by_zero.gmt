@@ -1,0 +1,4 @@
+// expect: E116
+// why: The constant expression 1/0 is a division by zero.
+point: A, B
+dist(A, B) = 1 / 0

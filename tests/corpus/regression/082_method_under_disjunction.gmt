@@ -1,0 +1,5 @@
+// expect: E120
+// why: Method calls may only occur in conjunctions; l.points under || is not expressible.
+point: A
+line: l, m
+l.points(A) || m.points(A)

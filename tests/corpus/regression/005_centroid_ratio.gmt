@@ -1,0 +1,9 @@
+// expect: VALID
+// why: The medians concur at the centroid G, which divides each median 2:1 from the vertex.
+import: midpoint -> basic
+point: A, B, C
+point: .midpoint(B, C) -> Ma, .midpoint(C, A) -> Mb, .midpoint(A, B) -> Mc
+line: .points(A, Ma) -> ma, .points(B, Mb) -> mb, .points(C, Mc) -> mc
+point: {ma, mb} -> G
+mc.points(G)
+dist(A, G) = 2 * dist(G, Ma)

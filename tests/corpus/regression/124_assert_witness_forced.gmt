@@ -1,0 +1,15 @@
+// expect: VALID
+// assert: PointOnBisector=forced
+// why: scratch names inside an assertion are existential witnesses: the perpendicular bisector has a point
+import: (midpoint) -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+line: .points(A, B) -> l
+
+assert PointOnBisector:
+  {
+    line: _m
+    _m.points(M)
+    point: {_m} -> _P
+    dist(_P, A) = dist(_P, B)
+  }

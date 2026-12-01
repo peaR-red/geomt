@@ -1,0 +1,6 @@
+// The midpoint example from the language design notes.
+point: A, B
+line: l
+l.points(A,B)
+
+point: {l} && (dist(A,_) = dist(B,_)) -> M

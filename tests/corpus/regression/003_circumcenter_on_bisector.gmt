@@ -1,0 +1,12 @@
+// expect: VALID
+// why: The circumcenter O is equidistant from A and B, so it lies on the perpendicular bisector and OM is perpendicular to AB at the midpoint M.
+import: midpoint -> basic
+method circumcenter: (point._a, point._b, point._c) -> point._o
+{
+  dist(_o, _a) = dist(_o, _b)
+  dist(_o, _b) = dist(_o, _c)
+}
+point: A, B, C
+point: .circumcenter(A, B, C) -> O
+point: .midpoint(A, B) -> M
+angle(O, M, A) = 90°

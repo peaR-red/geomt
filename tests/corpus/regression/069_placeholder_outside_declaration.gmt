@@ -1,0 +1,5 @@
+// expect: E105
+// why: The placeholder _ is only meaningful inside a declaration's own condition, not as an argument of a free statement.
+point: A
+line: l
+l.points(_)

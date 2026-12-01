@@ -1,0 +1,14 @@
+// expect: E302
+// why: Reflecting P in l twice returns P, so the separately declared third point R must coincide with P.
+import: perp -> basic
+method reflect: (point._p, line._l) -> point._q
+{
+  line: _n
+  point: .perp(_l, _n) -> _f
+  _n.points(_p, _q)
+  dist(_f, _p) = dist(_f, _q)
+}
+point: P
+line: l
+point: .reflect(P, l) -> Q
+point: .reflect(Q, l) -> R

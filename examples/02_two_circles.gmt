@@ -1,0 +1,15 @@
+// Two circles through each other's centers; their common chord XY meets AB at M.
+point: A, B
+circle: .rad(A,B) -> p, .rad(B,A) -> q
+
+// X and Y: the intersection of p and q (distinct by default)
+point: {p,q} -> X; Y
+
+// `[A,X]` is the first argument slot of l and m, `[B,Y]` the second:
+// this is  .points(A,B) -> l,  .points(X,Y) -> m
+line: .points([A,X],[B,Y]) -> l; m
+point: {l,m} -> M
+
+// M is the midpoint of AB, and XY is perpendicular to AB at M.
+// Uncomment to see GeoMT confirm the first claim (and the second needs `perp`):
+// dist(A,M) = dist(B,M)

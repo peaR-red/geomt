@@ -1,0 +1,4 @@
+// expect: VALID
+// why: The first alternative (an angle of 200 degrees) is impossible but the second is satisfiable, so the disjunction as a whole holds.
+point: A, B, C
+(angle(A, B, C) = 200°) || (dist(A, B) = 2 * dist(B, C))

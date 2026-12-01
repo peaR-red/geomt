@@ -1,0 +1,12 @@
+// expect: E401
+// assert: NoSuchPoint=false
+// why: no point is closer to A than to M and farther from A than from M at once: the witness cannot exist
+point: A, B
+point: M
+
+assert NoSuchPoint:
+  {
+    point: _P
+    dist(_P, A) < dist(_P, B)
+    dist(_P, B) < dist(_P, A)
+  }

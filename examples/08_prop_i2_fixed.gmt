@@ -1,0 +1,11 @@
+// Elements I.2, with the direction of the produced lines stated (see CASE_STUDY_I2.md).
+// Compare with 07_prop_i2.gmt, whose lines carry no direction.
+import: copy_segment -> elements
+
+point: A, B, C
+point: .copy_segment(A, B, C) -> D
+
+// GeoMT now reports  forced: dist(A,D) = dist(B,C)  (Euclid's theorem).
+// Uncomment either line and the figure becomes impossible (E301):
+// dist(B,C) = 5
+// dist(A,D) = 3

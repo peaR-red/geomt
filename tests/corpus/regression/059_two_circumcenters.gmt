@@ -1,0 +1,7 @@
+// expect: E302
+// why: A non-degenerate triangle has exactly one point equidistant from all three vertices, so two distinct such points O1 and O2 must coincide.
+point: A, B, C, O1, O2
+dist(O1, A) = dist(O1, B)
+dist(O1, B) = dist(O1, C)
+dist(O2, A) = dist(O2, B)
+dist(O2, B) = dist(O2, C)

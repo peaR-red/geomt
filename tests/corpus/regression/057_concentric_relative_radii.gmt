@@ -1,0 +1,6 @@
+// expect: E302
+// why: Two concentric circles with unspecified radii OA and OB sharing a point X must have the same radius, i.e. the two distinct circles coincide (E302 rather than E301 because no absolute radii conflict).
+point: O, A, B, X
+circle: .rad(O, A) -> p, .rad(O, B) -> q
+p.points(X)
+q.points(X)

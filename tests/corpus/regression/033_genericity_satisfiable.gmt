@@ -1,0 +1,8 @@
+// expect: VALID
+// why: A point D on circle c avoiding line AB with angle ADB not a right angle is satisfiable; the negative assertions hold generically.
+point: O, A, B
+circle: .rad(O, A) -> c
+c.points(B)
+line: .points(A, B) -> l
+point: {c} && !{l} -> D
+angle(A, D, B) != 90°

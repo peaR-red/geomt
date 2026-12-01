@@ -1,0 +1,12 @@
+// expect: VALID
+// assert: Hyp=forced
+// why: absolute lengths inside assertions: a 3-4-5 right triangle has hypotenuse 5
+point: A, B, C
+dist(A, B) = 3
+dist(B, C) = 4
+angle(A, B, C) = 90
+
+assert Hyp:
+  {
+    dist(A, C) = 5
+  }

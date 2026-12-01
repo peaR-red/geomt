@@ -1,0 +1,6 @@
+// expect: VALID
+// why: Ptolemy: for four concyclic points in cyclic order AC*BD = AB*CD + AD*BC; such a configuration exists generically.
+point: O, A, B, C, D
+circle: .rad(O, A) -> c
+c.points(B, C, D)
+dist(A, C) * dist(B, D) = dist(A, B) * dist(C, D) + dist(A, D) * dist(B, C)

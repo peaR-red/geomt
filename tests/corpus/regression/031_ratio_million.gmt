@@ -1,0 +1,6 @@
+// expect: VALID
+// why: A point M on line AB with AM = 1000000 BM exists, extremely close to B but distinct from it.
+point: A, B
+line: l
+l.points(A, B)
+point: {l} && (dist(A, _) = 1000000 * dist(B, _)) -> M

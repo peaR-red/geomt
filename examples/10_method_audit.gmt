@@ -1,0 +1,18 @@
+// Method self-check demo: GeoMT realizes every method body on its own.
+// Expected: E303 for `impossible` (three collinear points cannot have a right angle) and
+// E304 for `same` (the output is forced onto the argument), plus info I320 for `onto`
+// (its body constrains its own arguments: _p must lie on _l).
+method onto: (point._p, line._l) -> point._q
+{
+  _l.points(_p)
+  line: .points(_p, _q) -> _k
+}
+method impossible: (point._a, point._b, point._c) -> line._l
+{
+  _l.points(_a, _b, _c)
+  angle(_a, _b, _c) = 90°
+}
+method same: (point._a) -> point._b
+{
+  dist(_a, _b) = 0
+}

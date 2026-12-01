@@ -1,0 +1,13 @@
+// expect: VALID
+// assert: FootOnBoth=forced
+// why: a global assertion with a hypothesis block, as in a theorem: if _p is the foot of the perpendicular it is on both lines
+import: (perp) -> basic
+
+assert FootOnBoth: (line._l, line._m)
+  {
+    point: .perp(_l, _m) -> _p
+  } =>
+  {
+    _l.points(_p)
+    _m.points(_p)
+  }

@@ -1,0 +1,13 @@
+// expect: VALID
+// assert: Vacuous=undetermined
+// why: hypotheses that contradict the configuration cannot be realized: the assertion is vacuous, never "forced"
+point: A, B
+dist(A, B) = 3
+
+assert Vacuous:
+  {
+    dist(A, B) = 5
+  } =>
+  {
+    dist(A, B) > 0
+  }

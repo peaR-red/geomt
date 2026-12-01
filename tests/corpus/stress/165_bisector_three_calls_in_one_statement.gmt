@@ -1,0 +1,34 @@
+// expect: VALID
+// why: three `bisector` calls (each with about a dozen scratch points) in ONE statement. Valid (the angle bisectors of a triangle), but one
+// why: random start must be lucky for all three at once: on seeds 5 and 7 of the v0.1.8 development a 48-attempt search ended in
+// why: a false E301 ("unsatisfiable on its own"); attempts=192 finds it. Known limitation, see ROADMAP (staging inside a statement).
+
+import: (perp, between, beyond) -> basic
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+// angle bisector of _b_a_c
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_a,_b) -> _k
+    circle: .rad(_a,_k) -> _h
+
+    line: .points(_a,_b) -> _l, .points(_a,_c) -> _m
+    point: {_h,_l} -> _x, {_h,_m} -> _y
+
+    circle: .rad([_x,_y],_a) -> _f; _g
+    point: {_f,_g} -> _d; _e
+    _j.points(_d,_e)
+  }
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+point: A, B, C
+line: .bisector(B,A,C) -> l, .bisector(A,B,C) -> m, .bisector(A,C,B) -> n

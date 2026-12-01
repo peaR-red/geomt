@@ -1,0 +1,4 @@
+// expect: E301
+// why: Both alternatives are contradictory absolute-length statements (AB=3 and 4; AB=5 and 6), so no branch is realizable.
+point: A, B
+(dist(A, B) = 3 && dist(A, B) = 4) || (dist(A, B) = 5 && dist(A, B) = 6)

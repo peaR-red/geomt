@@ -1,0 +1,6 @@
+// expect: E131
+// why: parameters of a global assertion are scratch names, like the parameters of a method
+assert Bad: (point.a, point._b)
+  {
+    dist(_b, _b) = 0
+  }

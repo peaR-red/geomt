@@ -1,0 +1,10 @@
+// expect: E401
+// assert: Collinear=false
+// why: a free line g in the file is an arbitrary line, not "some line": the engine explains it (E401 + hint)
+// A free line g in the file is an arbitrary line: `g.points(A,M,B)` is false and the engine says why (E401 + hint).
+import: (midpoint) -> basic
+point: A, B
+point: .midpoint(A,B) -> M
+line: g
+assert Collinear:
+  { g.points(A,M,B) }

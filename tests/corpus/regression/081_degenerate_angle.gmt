@@ -1,0 +1,4 @@
+// expect: E117
+// why: The vertex of angle(A,A,B) coincides with one of its endpoints, so the angle is undefined.
+point: A, B
+angle(A, A, B) = 90°

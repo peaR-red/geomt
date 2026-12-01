@@ -1,0 +1,10 @@
+// expect: VALID
+// assert: Depends=partial
+// why: true in some realizations and false in others: partial (a warning, not an error)
+point: A, B, C
+line: .points(A, B) -> l
+
+assert Depends:
+  {
+    dist(A, C) < dist(B, C)
+  }

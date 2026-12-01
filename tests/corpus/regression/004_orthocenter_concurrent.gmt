@@ -1,0 +1,14 @@
+// expect: VALID
+// why: The three altitudes of a generic triangle are concurrent (orthocenter theorem).
+import: perp -> basic
+method altitude: (point._p, line._l) -> line._h
+{
+  point: .perp(_l, _h) -> _f
+  _h.points(_p, _f)
+}
+
+point: A, B, C
+line: .points(B, C) -> a, .points(C, A) -> b, .points(A, B) -> c
+line: .altitude(A, a) -> ha, .altitude(B, b) -> hb, .altitude(C, c) -> hc
+point: {ha, hb} -> H
+hc.points(H)

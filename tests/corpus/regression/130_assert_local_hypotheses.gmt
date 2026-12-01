@@ -1,0 +1,14 @@
+// expect: VALID
+// assert: Isosceles=forced
+// why: `{H} => {C}`: the hypotheses are imposed on the configuration first (here C is made equidistant from A and B)
+import: (midpoint) -> basic
+point: A, B, C
+point: .midpoint(A, B) -> M
+
+assert Isosceles:
+  {
+    dist(C, A) = dist(C, B)
+  } =>
+  {
+    angle(C, M, A) = 90
+  }

@@ -1,0 +1,8 @@
+// A tour of diagnostics.  Run:  geomt examples/06_errors.gmt
+point: A, B
+point: A                       // E102 overwritten object
+line: l
+l.points(A, Z)                 // E101 undefined
+point: dist(Q,A) = dist(Q,B) -> Q   // E101 + hint: use `_`
+dist(A,B) = angle(A,A,B)       // E117 degenerate angle
+A.points(B)                    // E108 no such method for a point

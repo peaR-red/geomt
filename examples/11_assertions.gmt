@@ -1,0 +1,45 @@
+// Assertions speak *about* geometry; they add nothing to the figure.
+import: (midpoint, perp, beyond) -> basic
+
+point: A, B, C
+point: .midpoint(A, B) -> M
+line: .points(A, B) -> l
+circle: .rad(A, C) -> g
+point: {l, g} -> X          // either side of A: two configuration types
+
+// local, forced: follows from the construction
+assert MidIsHalf:
+  {
+    dist(A, M) = dist(M, B)
+  }
+
+// local, with an existential witness (a point on the perpendicular bisector exists)
+assert BisectorPoint:
+  {
+    line: _m
+    _m.points(M)
+    point: {_m} -> _P
+    dist(_P, A) = dist(_P, B)
+  }
+
+// local, partial: it depends on the side of A on which X falls (see the case table in the report)
+assert SameSide:
+  {
+    dist(X, B) < dist(X, A) + dist(A, B)
+  }
+
+// global, with a hypothesis block, as a theorem
+assert FootOnBoth: (line._l, line._m)
+  {
+    point: .perp(_l, _m) -> _p
+  } =>
+  {
+    _l.points(_p)
+    _m.points(_p)
+  }
+
+// uncomment: a false assertion is an error (E401) with a counterexample
+// assert Wrong:
+//   {
+//     dist(A, M) = dist(A, B)
+//   }

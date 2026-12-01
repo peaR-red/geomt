@@ -1,0 +1,7 @@
+// expect: E302
+// why: A circle through A,B,C all on line l exists only if two of the points coincide (a circle meets a line in at most 2 points), so the distinct points are forced to coincide (E302, not E301, because the coincident configuration satisfies everything).
+point: A, B, C
+line: l
+l.points(A, B, C)
+circle: c
+c.points(A, B, C)

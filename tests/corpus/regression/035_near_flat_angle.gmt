@@ -1,0 +1,4 @@
+// expect: VALID
+// why: A triangle with an angle of 179.999 degrees is thin but non-degenerate and exists.
+point: A, B, C
+angle(A, B, C) = 179.999°

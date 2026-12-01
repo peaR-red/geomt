@@ -1,0 +1,6 @@
+// expect: VALID
+// why: Angle bisector theorem: if D on BC satisfies angle BAD = angle DAC then BD/DC = AB/AC.
+point: A, B, C
+line: .points(B, C) -> a
+point: {a} && (angle(B, A, _) = angle(_, A, C)) -> D
+dist(B, D) * dist(A, C) = dist(D, C) * dist(A, B)

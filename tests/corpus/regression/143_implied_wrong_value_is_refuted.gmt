@@ -1,0 +1,8 @@
+// expect: E301
+// why: the same triangle with a wrong hypotenuse: the statement is not implied, it contradicts the earlier ones (E301, and
+// why: the caret of the error points at the violated relation, not at the whole line).
+point: A, B, C
+angle(A,B,C) = 90
+dist(A,B) = 3
+dist(B,C) = 4
+dist(A,C) = 6

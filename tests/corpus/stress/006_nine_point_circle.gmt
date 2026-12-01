@@ -1,0 +1,16 @@
+// expect: VALID
+// why: The nine-point circle through the three side midpoints also passes through the foot of each altitude.
+import: (perp, midpoint) -> basic
+method altitude: (point._p, line._l) -> line._h
+{
+  point: .perp(_l, _h) -> _f
+  _h.points(_p, _f)
+}
+
+point: A, B, C
+line: .points(B, C) -> a
+line: .altitude(A, a) -> ha
+point: {a, ha} -> Fa
+point: .midpoint(B, C) -> Ma, .midpoint(C, A) -> Mb, .midpoint(A, B) -> Mc
+circle: .points(Ma, Mb, Mc) -> n
+n.points(Fa)

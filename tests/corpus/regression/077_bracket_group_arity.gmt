@@ -1,0 +1,4 @@
+// expect: E113
+// why: Two names are declared but each bracket group has three entries.
+point: A, B, C, X, Y, Z
+line: .points([A, B, C], [X, Y, Z]) -> l; m

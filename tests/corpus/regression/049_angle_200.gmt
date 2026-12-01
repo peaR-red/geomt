@@ -1,0 +1,4 @@
+// expect: E301
+// why: An angle between two rays is at most 180 degrees, so angle(A,B,C) = 200 degrees has no realization.
+point: A, B, C
+angle(A, B, C) = 200°

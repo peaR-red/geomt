@@ -1,0 +1,4 @@
+// expect: E114
+// why: len is not a function of the language; only dist and angle exist.
+point: A, B
+len(A, B) = 3

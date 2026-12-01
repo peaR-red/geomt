@@ -1,0 +1,5 @@
+// expect: E122
+// why: midpoint takes two points (the endpoints), but only one is supplied.
+import: midpoint -> basic
+point: A
+point: .midpoint(A) -> M

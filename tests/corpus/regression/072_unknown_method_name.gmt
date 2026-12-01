@@ -1,0 +1,5 @@
+// expect: E108
+// why: There is no method named bisect for a line receiver.
+point: A
+line: l
+l.bisect(A)

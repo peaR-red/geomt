@@ -1,0 +1,8 @@
+// expect: E301
+// why: B is strictly between A and C (angle 180 degrees, so all three are distinct), and no circle passes through three distinct collinear points; coincidence cannot help since the angle would be undefined.
+point: A, B, C
+line: l
+l.points(A, B, C)
+angle(A, B, C) = 180°
+circle: c
+c.points(A, B, C)

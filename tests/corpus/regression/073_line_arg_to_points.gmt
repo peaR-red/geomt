@@ -1,0 +1,5 @@
+// expect: E109
+// why: l.points expects points, but m is a line (kind mismatch).
+point: A
+line: l, m
+l.points(A, m)

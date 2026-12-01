@@ -1,0 +1,16 @@
+// expect: VALID
+// why: a method with two outputs (perpendicular bisector line and the midpoint), used by tuple declaration and tuple attachment.
+import: (perp, midpoint) -> basic
+method bis: (point._a, point._b) -> (line._l, point._m)
+{
+  line: .points(_a, _b) -> _k
+  _m.midpoint(_a, _b)
+  _m.perp(_l, _k)
+}
+point: A, B, C
+(line, point): .bis(A, B) -> (l, M)
+line: n
+point: N
+(n, N).bis(B, C)
+point: {l, n} -> O
+dist(O, A) = dist(O, C)

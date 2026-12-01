@@ -1,0 +1,9 @@
+// expect: VALID
+// why: Circles through T whose centres O1,T,O2 are collinear with T between them are externally tangent; such a figure exists.
+point: T, O1, O2
+line: n
+n.points(T, O1, O2)
+angle(O1, T, O2) = 180°
+circle: .rad(O1, T) -> p, .rad(O2, T) -> q
+point: {p} -> X
+point: {q} -> Y

@@ -1,0 +1,9 @@
+// expect: VALID
+// why: Four equal sides with A,B,C,D distinct force a rhombus (D is the reflection of B in AC), whose diagonals are perpendicular.
+import: midpoint -> basic
+point: A, B, C, D
+dist(A, B) = dist(B, C)
+dist(B, C) = dist(C, D)
+dist(C, D) = dist(D, A)
+point: .midpoint(A, C) -> M
+angle(B, M, A) = 90°

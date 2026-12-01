@@ -1,0 +1,61 @@
+name: Corpus
+
+# The two program corpora (tests/corpus/README.md), run as tiers:
+#   1. regression: deliberately simple programs, one feature each (verdicts also compared with and without
+#      method summaries);
+#   2. stress: complex contrived figures (PMO 27, nine-point circle, IMO shortlist problems, ...).
+# The stress tier only starts when the regression tier passed completely.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Random seeds, separated by spaces (e.g. '0 1 2 3')"
+        default: "0"
+        required: false
+
+concurrency:
+  group: corpus-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SEEDS: ${{ inputs.seeds || '0' }}
+
+jobs:
+  regression:
+    name: regression tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e .
+      - name: Run the regression corpus
+        run: python tools/run_corpus.py --tier regression --compare-summaries --seeds $SEEDS
+
+  stress:
+    name: stress tier
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e .
+      - name: Run the stress corpus
+        run: python tools/run_corpus.py --tier stress --seeds $SEEDS

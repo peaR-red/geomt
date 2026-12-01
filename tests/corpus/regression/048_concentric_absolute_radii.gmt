@@ -1,0 +1,8 @@
+// expect: E301
+// why: Concentric circles of absolute radii 1 and 2 share no point; no coincidence of objects can fix 1 = 2.
+point: O, A, B, X
+circle: .rad(O, A) -> p, .rad(O, B) -> q
+dist(O, A) = 1
+dist(O, B) = 2
+p.points(X)
+q.points(X)

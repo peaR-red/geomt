@@ -1,0 +1,15 @@
+// expect: VALID
+// why: Reflection built by calling midpoint inside a method: the hidden line of midpoint must be allowed to coincide with the outer scratch line _n; the figure itself is a generic reflection.
+import: (perp, midpoint) -> basic
+method reflect: (point._p, line._l) -> point._q
+{
+  line: _n
+  point: .perp(_l, _n) -> _f
+  _n.points(_p)
+  _f.midpoint(_p, _q)
+}
+point: P, X
+line: l
+l.points(X)
+point: .reflect(P, l) -> Q
+dist(P, X) = dist(Q, X)

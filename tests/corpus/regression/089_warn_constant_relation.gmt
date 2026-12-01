@@ -1,0 +1,6 @@
+// expect: VALID
+// why: The relation 1 + 1 = 2 is a true constant statement (warning W203) and constrains nothing.
+point: A, B
+line: l
+l.points(A, B)
+1 + 1 = 2

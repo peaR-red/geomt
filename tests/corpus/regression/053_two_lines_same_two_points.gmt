@@ -1,0 +1,4 @@
+// expect: E302
+// why: Two distinct lines cannot both pass through the same two distinct points, so l and m are forced to coincide.
+point: A, B
+line: .points(A, B) -> l, .points(A, B) -> m

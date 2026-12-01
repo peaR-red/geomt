@@ -1,0 +1,6 @@
+// expect: E301
+// why: Sides 3, 4, 8 violate the triangle inequality (3+4 < 8), and absolute lengths exclude the all-coincident escape.
+point: A, B, C
+dist(A, B) = 3
+dist(B, C) = 4
+dist(A, C) = 8

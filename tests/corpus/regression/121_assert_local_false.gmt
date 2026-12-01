@@ -1,0 +1,11 @@
+// expect: E401
+// assert: Wrong=false
+// why: a local assertion that fails in every realization is an error and reports a counterexample
+import: (midpoint) -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+
+assert Wrong:
+  {
+    dist(A, M) = dist(A, B)
+  }

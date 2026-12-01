@@ -1,0 +1,4 @@
+// expect: E301
+// why: The angles of any triangle (even a flat one) sum to 180 degrees, never 200.
+point: A, B, C
+angle(B, A, C) + angle(A, B, C) + angle(A, C, B) = 200°

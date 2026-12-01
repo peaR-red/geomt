@@ -1,0 +1,8 @@
+// expect: VALID
+// why: a point strictly between A and B, then a point strictly beyond B.
+import: (between, beyond) -> basic
+point: A, B
+point: .between(A, B) -> M
+point: .beyond(A, B) -> C
+dist(A, M) < dist(A, B)
+dist(A, B) < dist(A, C)

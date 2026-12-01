@@ -1,0 +1,9 @@
+// expect: VALID
+// why: Ceva: for cevians AD, BE, CF concurrent at P the product of the unsigned ratios BD/DC * CE/EA * AF/FB equals 1.
+point: A, B, C, P
+line: .points(B, C) -> a, .points(C, A) -> b, .points(A, B) -> c
+line: .points(A, P) -> ap, .points(B, P) -> bp, .points(C, P) -> cp
+point: {ap, a} -> D
+point: {bp, b} -> E
+point: {cp, c} -> F
+(dist(B, D) / dist(D, C)) * (dist(C, E) / dist(E, A)) * (dist(A, F) / dist(F, B)) = 1

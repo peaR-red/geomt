@@ -1,0 +1,9 @@
+// expect: VALID
+// why: isosceles triangle 13, 13, 10 has median 12 to its base (the apex is on the perpendicular bisector).
+import: (midpoint) -> basic
+point: A, B, C
+dist(A, B) = 13
+dist(A, C) = 13
+dist(B, C) = 10
+point: .midpoint(B, C) -> M
+dist(A, M) = 12

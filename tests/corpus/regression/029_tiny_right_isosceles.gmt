@@ -1,0 +1,7 @@
+// expect: VALID
+// why: A right isosceles triangle with legs 0.000001 exists and AC^2 = 2 AB^2; only the absolute scale is tiny.
+point: A, B, C
+dist(A, B) = 0.000001
+dist(B, C) = 0.000001
+angle(A, B, C) = 90°
+dist(A, C) * dist(A, C) = 2 * dist(A, B) * dist(A, B)

@@ -1,0 +1,22 @@
+// expect: VALID
+// why: Euler line: circumcenter O, centroid G and orthocenter H are collinear with GH = 2 GO.
+import: (perp, midpoint) -> basic
+method altitude: (point._p, line._l) -> line._h
+{
+  point: .perp(_l, _h) -> _f
+  _h.points(_p, _f)
+}
+
+point: A, B, C
+point: O
+dist(O, A) = dist(O, B)
+dist(O, B) = dist(O, C)
+point: .midpoint(B, C) -> Ma, .midpoint(C, A) -> Mb
+line: .points(A, Ma) -> ma, .points(B, Mb) -> mb
+point: {ma, mb} -> G
+line: .points(B, C) -> a, .points(C, A) -> b
+line: .altitude(A, a) -> ha, .altitude(B, b) -> hb
+point: {ha, hb} -> H
+line: .points(O, G) -> e
+e.points(H)
+dist(G, H) = 2 * dist(G, O)

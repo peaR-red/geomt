@@ -1,0 +1,10 @@
+// expect: VALID
+// why: Two 4-way disjunctions give 16 branches; each branch places P and Q on lines through A or B, and every branch is realizable.
+point: A, B
+line: l1, l2, l3, l4
+l1.points(A)
+l2.points(A)
+l3.points(B)
+l4.points(B)
+point: {l1} || {l2} || {l3} || {l4} -> P
+point: {l1} || {l2} || {l3} || {l4} -> Q

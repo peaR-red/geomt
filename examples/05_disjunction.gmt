@@ -1,0 +1,6 @@
+// `||` creates branches; each branch is realized separately.
+point: A, B
+line: l, m
+l.points(A,B)
+point: {l} || {m} -> C
+point: {l} && !{m} -> D      // `!` is a genericity assertion

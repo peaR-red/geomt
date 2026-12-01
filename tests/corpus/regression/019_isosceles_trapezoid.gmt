@@ -1,0 +1,17 @@
+// expect: VALID
+// why: A trapezoid with AB parallel to CD and equal legs AD=BC can be isosceles, where the diagonals are equal; this family is non-degenerate.
+import: perp -> basic
+method parallel: (point._p, line._l) -> line._m
+{
+  line: _k
+  point: .perp(_l, _k) -> _f
+  _k.points(_p, _f)
+  _p.perp(_k, _m)
+}
+
+point: A, B, C, D
+line: .points(A, B) -> l
+line: .parallel(C, l) -> m
+m.points(D)
+dist(A, D) = dist(B, C)
+dist(A, C) = dist(B, D)

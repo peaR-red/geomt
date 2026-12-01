@@ -1,0 +1,8 @@
+// expect: E110
+// why: The imported perp for line receiver pairs already exists; defining another method perp with the same receiver kind redefines it.
+import: perp -> basic
+method perp: (line._l, line._m) -> point._a
+{
+  _l.points(_a)
+  _m.points(_a)
+}

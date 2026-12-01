@@ -1,0 +1,6 @@
+// expect: VALID
+// why: The midpoint of AB exists and is equidistant from A and B; the extra dist equation is a redundant restatement.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+dist(A, M) = dist(B, M)

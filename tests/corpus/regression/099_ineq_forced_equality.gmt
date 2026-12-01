@@ -1,0 +1,6 @@
+// expect: E302
+// why: M is the midpoint of AB, so AM = AB/2 forces AM = MB; the strict claim dist(A,M) < dist(M,B) squeezes to equality.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+dist(A, M) < dist(M, B)

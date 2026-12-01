@@ -1,0 +1,5 @@
+// expect: E301
+// why: The distance between A and B cannot be both 3 and 4.
+point: A, B
+dist(A, B) = 3
+dist(B, A) = 4

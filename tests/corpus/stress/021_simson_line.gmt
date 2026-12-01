@@ -1,0 +1,18 @@
+// expect: VALID
+// why: Simson: the feet of the perpendiculars from a point P of the circumcircle to the three side lines are collinear.
+import: perp -> basic
+method foot: (point._p, line._l) -> point._f
+{
+  line: _n
+  _n.points(_p)
+  _f.perp(_l, _n)
+}
+
+point: A, B, C, O
+circle: .rad(O, A) -> w
+w.points(B, C)
+point: {w} -> P
+line: .points(B, C) -> a, .points(C, A) -> b, .points(A, B) -> c
+point: .foot(P, a) -> X, .foot(P, b) -> Y, .foot(P, c) -> Z
+line: .points(X, Y) -> s
+s.points(Z)

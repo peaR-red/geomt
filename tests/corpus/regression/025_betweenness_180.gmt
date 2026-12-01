@@ -1,0 +1,6 @@
+// expect: VALID
+// why: B lies strictly between A and C on a line exactly when angle ABC = 180 degrees, and such distinct collinear points exist.
+point: A, B, C
+line: l
+l.points(A, B, C)
+angle(A, B, C) = 180°

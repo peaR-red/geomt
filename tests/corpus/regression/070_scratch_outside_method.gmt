@@ -1,0 +1,5 @@
+// expect: E106
+// why: A scratch name (_x) can only appear inside a method definition.
+point: A
+line: l
+l.points(A, _x)

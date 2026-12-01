@@ -1,0 +1,4 @@
+// expect: E125
+// why: No module named nonexistent_module can be found.
+import: nonexistent_module
+point: A

@@ -1,0 +1,8 @@
+// expect: E101
+// why: undefined scratch name inside an assertion
+point: A, B
+
+assert U:
+  {
+    dist(A, _nowhere) = dist(A, B)
+  }

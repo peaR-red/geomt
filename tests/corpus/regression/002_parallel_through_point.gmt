@@ -1,0 +1,15 @@
+// expect: VALID
+// why: Through a point P off line l there is a unique parallel line m, distinct from l and containing P.
+import: perp -> basic
+method parallel: (point._p, line._l) -> line._m
+{
+  line: _k
+  point: .perp(_l, _k) -> _f
+  _k.points(_p, _f)
+  _p.perp(_k, _m)
+}
+
+point: P
+line: l
+line: .parallel(P, l) -> m
+m.points(P)

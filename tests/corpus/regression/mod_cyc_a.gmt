@@ -1,0 +1,6 @@
+// helper module for E111 test (imports mod_cyc_b which imports this module again)
+import: mod_cyc_b
+method fa: (point._a) -> point._b
+{
+  dist(_a, _b) = 1
+}

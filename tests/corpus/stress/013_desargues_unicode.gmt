@@ -1,0 +1,15 @@
+// expect: VALID
+// why: Desargues: triangles perspective from a point O are perspective from a line, so the three side intersections are collinear (names use the prime character).
+point: O, A, B, C
+line: .points(O, A) -> oa, .points(O, B) -> ob, .points(O, C) -> oc
+point: {oa} -> A′
+point: {ob} -> B′
+point: {oc} -> C′
+line: .points(B, C) -> bc, .points(B′, C′) -> bc′
+line: .points(C, A) -> ca, .points(C′, A′) -> ca′
+line: .points(A, B) -> ab, .points(A′, B′) -> ab′
+point: {bc, bc′} -> P
+point: {ca, ca′} -> Q
+point: {ab, ab′} -> R
+line: .points(P, Q) -> n
+n.points(R)

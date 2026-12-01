@@ -1,0 +1,8 @@
+// expect: VALID
+// why: The midpoint of 甲乙 is equidistant from both endpoints; names are CJK characters.
+import: midpoint -> basic
+point: 甲, 乙
+point: .midpoint(甲, 乙) -> 点
+dist(甲, 点) = dist(点, 乙)
+line: .points(甲, 乙) -> 线
+线.points(点)

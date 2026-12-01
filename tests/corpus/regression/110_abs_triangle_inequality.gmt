@@ -1,0 +1,6 @@
+// expect: E301
+// why: no triangle has sides 5, 1 and 10.
+point: A, B, C
+dist(A, B) = 5
+dist(B, C) = 1
+dist(A, C) = 10

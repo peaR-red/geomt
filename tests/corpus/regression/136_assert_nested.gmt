@@ -1,0 +1,11 @@
+// expect: E003
+// why: assertions are top-level statements and cannot be nested
+point: A, B
+
+assert Outer:
+  {
+    assert Inner:
+      {
+        dist(A, B) = dist(B, A)
+      }
+  }

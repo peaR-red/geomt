@@ -1,0 +1,17 @@
+file	expected	category
+006_nine_point_circle.gmt	VALID	classical
+012_pappus.gmt	VALID	classical
+013_desargues_unicode.gmt	VALID	classical
+020_euler_line.gmt	VALID	classical
+021_simson_line.gmt	VALID	classical
+032_sixteen_branches.gmt	VALID	disjunction
+105_pmo27-1.gmt	VALID	olympiad
+114_pmo27_other_branch_is_impossible.gmt	E301	olympiad
+150_pmo27_ap_is_a_theorem.gmt	VALID	assertion
+151_pmo27_wrong_value_is_refuted.gmt	E401	assertion
+160_imo2025_sl_g1.gmt	VALID	olympiad
+161_imo2025_sl_g5_partial.gmt	VALID	assertion
+162_imo2025_sl_g5_convex.gmt	VALID	assertion
+163_imo2024_sl_g5_trivial_root.gmt	E401	assertion
+164_imo2024_sl_g5.gmt	VALID	assertion
+165_bisector_three_calls_in_one_statement.gmt	VALID	engine

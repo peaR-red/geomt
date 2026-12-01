@@ -1,0 +1,13 @@
+// expect: VALID
+// why: Repeatedly taking the midpoint of M_k and B halves the distance to B each time, so after 8 steps dist(M8,B) = dist(A,B)/256.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> M1
+point: .midpoint(M1, B) -> M2
+point: .midpoint(M2, B) -> M3
+point: .midpoint(M3, B) -> M4
+point: .midpoint(M4, B) -> M5
+point: .midpoint(M5, B) -> M6
+point: .midpoint(M6, B) -> M7
+point: .midpoint(M7, B) -> M8
+dist(M8, B) = dist(A, B) / 256

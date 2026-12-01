@@ -1,0 +1,17 @@
+// expect: VALID
+// assert: MidIsHalf=forced, MidOnLine=forced
+// why: local assertions about the file's own configuration that follow from it are forced
+import: (midpoint) -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+line: .points(A, B) -> l
+
+assert MidIsHalf:
+  {
+    dist(A, M) = dist(M, B)
+  }
+
+assert MidOnLine:
+  {
+    l.points(M)
+  }

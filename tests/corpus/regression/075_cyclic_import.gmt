@@ -1,0 +1,4 @@
+// expect: E111
+// why: mod_cyc_a imports mod_cyc_b which imports mod_cyc_a again: an import cycle.
+import: mod_cyc_a
+point: A, B

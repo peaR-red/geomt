@@ -1,0 +1,11 @@
+// expect: VALID
+// why: The scratch point _u is declared but never used (W201), yet the midpoint-like method still defines a valid figure.
+method mid2: (point._a, point._b) -> point._m
+{
+  point: _u
+  line: .points(_a, _b) -> _l
+  _l.points(_m)
+  dist(_a, _m) = dist(_b, _m)
+}
+point: A, B
+point: .mid2(A, B) -> M

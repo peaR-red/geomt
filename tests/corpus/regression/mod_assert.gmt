@@ -1,0 +1,8 @@
+// module with an assertion (rejected: modules cannot hold assertions yet)
+method anything: (point._a) -> point._b
+{
+  dist(_a, _b) = 1
+}
+assert M:
+  {
+  }

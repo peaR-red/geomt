@@ -1,0 +1,12 @@
+// expect: VALID
+// assert: SameSide=partial
+// why: the second intersection can lie on either side of A; the assertion holds in only some configuration types
+point: A, B, C
+line: .points(A, B) -> l
+circle: .rad(A, C) -> g
+point: {l, g} -> X
+
+assert SameSide:
+  {
+    dist(X, B) < dist(X, A) + dist(A, B)
+  }

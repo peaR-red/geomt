@@ -1,0 +1,9 @@
+// expect: VALID
+// why: If the diagonals AC and BD share a midpoint, ABCD is a parallelogram, so opposite sides are equal.
+import: midpoint -> basic
+point: A, B, C
+point: .midpoint(A, C) -> M
+point: D
+M.midpoint(B, D)
+dist(A, B) = dist(C, D)
+dist(B, C) = dist(D, A)

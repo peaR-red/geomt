@@ -1,0 +1,7 @@
+// expect: E303
+// why: three collinear points cannot make a right angle; the method can never be used.
+method impossible: (point._a, point._b, point._c) -> line._l
+{
+  _l.points(_a, _b, _c)
+  angle(_a, _b, _c) = 90°
+}

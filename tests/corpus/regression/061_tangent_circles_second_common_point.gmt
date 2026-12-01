@@ -1,0 +1,7 @@
+// expect: E302
+// why: Circles through T with centres O1, T, O2 collinear are tangent at T, so a second common point X distinct from T forces X = T.
+point: T, O1, O2
+line: n
+n.points(T, O1, O2)
+circle: .rad(O1, T) -> p, .rad(O2, T) -> q
+point: {p, q} -> X

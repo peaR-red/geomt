@@ -1,0 +1,9 @@
+// expect: VALID
+// why: Four lines with consecutive perpendicularity at four points form a rectangle, whose diagonals are equal.
+import: perp -> basic
+line: a, b, c, d
+point: .perp(a, b) -> P1
+point: .perp(b, c) -> P2
+point: .perp(c, d) -> P3
+point: .perp(d, a) -> P4
+dist(P1, P3) = dist(P2, P4)

@@ -1,0 +1,51 @@
+// expect: VALID
+// assert: G5=forced
+// why: IMO 2025 Shortlist G5 with the diagonals crossing at W (`.between(A,C) && .between(B,D)`): the quadrilateral is
+// why: convex, and the assertion is forced (compare 161_imo2025_sl_g5_partial.gmt).
+// IMO 2025 Shortlist - G5
+import: (perp, between) -> basic
+method parallel: (point._p, line._l) -> line._m
+  {
+    line: _k
+    point: .perp(_l, _k) -> _f
+    _k.points(_p)
+    _p.perp(_k, _m)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+point: A, B, C, D
+
+angle(A,D,C) < 180
+angle(A,D,C) > 90
+angle(D,A,B) < 90
+(angle(A,B,C) + angle(B,C,D) + angle(D,A,B)) < 270
+
+point: .between(A,C) && .between(B,D) -> W
+line: .points(A,C) -> AC
+point: {AC} -> X; Y
+
+angle(A,D,X) = 90
+angle(Y,D,C) = angle(A,D,X)
+angle(C,A,D) = angle(C,B,X)
+angle(D,C,A) = angle(Y,B,A)
+
+point: .circumcenter(B,X,Y) -> O
+
+line: .perp_bis(A,C) -> p, .parallel(O,AC) -> q
+point: {p,q} -> R
+
+assert G5:
+  { angle(D,R,O) = angle(B,R,O) }

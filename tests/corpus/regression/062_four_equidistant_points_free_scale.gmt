@@ -1,0 +1,8 @@
+// expect: E302
+// why: All six pairwise distances among four points equal: impossible in the plane unless all four coincide (distance 0), which is a forced degeneracy since no absolute length excludes it.
+point: A, B, C, D
+dist(A, C) = dist(A, B)
+dist(A, D) = dist(A, B)
+dist(B, C) = dist(A, B)
+dist(B, D) = dist(A, B)
+dist(C, D) = dist(A, B)

@@ -1,0 +1,6 @@
+// expect: E301
+// why: Three distinct collinear points cannot form a 90 degree angle (it is 0 or 180); coincident points would leave the angle undefined.
+point: A, B, C
+line: l
+l.points(A, B, C)
+angle(A, B, C) = 90°

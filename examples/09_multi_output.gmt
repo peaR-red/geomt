@@ -1,0 +1,15 @@
+// A method with two outputs: the perpendicular bisector of a segment and its midpoint.
+// Declared as a tuple, or attached to objects that already exist.
+// Run `geomt` on this file, then look at section 4 of the report: the method is also checked on its own.
+import: (perp, midpoint) -> basic
+method bis: (point._a, point._b) -> (line._l, point._m)
+{
+  line: .points(_a, _b) -> _k
+  _m.midpoint(_a, _b)
+  _m.perp(_l, _k)
+}
+point: A, B
+(line, point): .bis(A, B) -> (l, M)
+point: {l} -> P
+dist(P, A) = dist(P, B)
+line: l2

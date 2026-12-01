@@ -1,0 +1,6 @@
+// expect: E302
+// why: If the midpoint M of AB equals A then A = B; the distinctness of A, B, M is violated.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+dist(A, M) = 0

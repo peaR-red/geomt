@@ -1,0 +1,6 @@
+// helper module for E112 test: illegally declares an object
+point: Q
+method fc: (point._a) -> point._b
+{
+  dist(_a, _b) = 1
+}

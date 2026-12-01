@@ -1,0 +1,8 @@
+// expect: VALID
+// why: Thales: any point P on the circle with diameter AB sees AB under a right angle.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> O
+circle: .rad(O, A) -> c
+point: {c} -> P
+angle(A, P, B) = 90°

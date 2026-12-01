@@ -1,0 +1,14 @@
+// expect: VALID
+// why: the midsegment theorem written as premises: the first three relations after the midpoints are consequences of the
+// why: construction (info I340, "implied by the statements above it"), the last three are free premises and are not.
+import: (midpoint) -> basic
+point: A, B, C
+point: .midpoint(A,B) -> M
+point: .midpoint(A,C) -> N
+point: .midpoint(B,C) -> L
+dist(M,N) * 2 = dist(B,C)
+dist(M,N) = dist(B,L)
+angle(A,M,N) = angle(A,B,C)
+dist(A,B) = 3
+dist(A,C) = 4
+dist(M,N) = 1.5

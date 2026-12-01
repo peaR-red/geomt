@@ -1,0 +1,5 @@
+// expect: VALID
+// why: dist(A,A) = 0 is trivially true (warning about a zero distance of a point to itself) and does not constrain A.
+point: A, B
+dist(A, A) = 0
+dist(A, B) != 1

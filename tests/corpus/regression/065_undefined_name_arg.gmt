@@ -1,0 +1,5 @@
+// expect: E101
+// why: Z is used as an argument but never declared.
+point: A
+line: l
+l.points(A, Z)

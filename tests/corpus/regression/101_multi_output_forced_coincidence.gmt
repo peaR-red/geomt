@@ -1,0 +1,12 @@
+// expect: E302
+// why: the perpendicular bisector of AB is unique, so a second bisector line of the same segment must coincide with the first.
+import: (perp, midpoint) -> basic
+method bis: (point._a, point._b) -> (line._l, point._m)
+{
+  line: .points(_a, _b) -> _k
+  _m.midpoint(_a, _b)
+  _m.perp(_l, _k)
+}
+point: A, B
+(line, point): .bis(A, B) -> (l, M)
+(line, point): .bis(B, A) -> (l2, M2)

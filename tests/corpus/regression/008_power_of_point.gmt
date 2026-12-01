@@ -1,0 +1,10 @@
+// expect: VALID
+// why: Power of a point: for two secants through P the products of the segment lengths to the circle are equal.
+point: O, R, P
+circle: .rad(O, R) -> c
+line: l, m
+l.points(P)
+m.points(P)
+point: {l, c} -> A; B
+point: {m, c} -> C; D
+dist(P, A) * dist(P, B) = dist(P, C) * dist(P, D)

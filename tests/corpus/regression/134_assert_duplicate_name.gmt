@@ -1,0 +1,13 @@
+// expect: E130
+// why: assertion names are unique
+point: A, B
+
+assert Same:
+  {
+    dist(A, B) = dist(B, A)
+  }
+
+assert Same:
+  {
+    dist(A, B) = dist(B, A)
+  }

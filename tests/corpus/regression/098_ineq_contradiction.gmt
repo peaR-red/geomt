@@ -1,0 +1,5 @@
+// expect: E302
+// why: AB < CD and CD < AB can only hold as AB = CD, a strict inequality forced to equality (v0.1.2 semantics: E302; contradictory *constant* bounds are E301).
+point: A, B, C, D
+dist(A, B) < dist(C, D)
+dist(C, D) < dist(A, B)

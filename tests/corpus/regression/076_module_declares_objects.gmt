@@ -1,0 +1,4 @@
+// expect: E112
+// why: A module may contain only method definitions and imports, but mod_decl declares a point.
+import: mod_decl
+point: A

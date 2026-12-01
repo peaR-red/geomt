@@ -1,0 +1,7 @@
+// expect: VALID
+// why: absolute inequalities keep the unit of length (the search cannot eliminate the scale); the figure is realizable.
+point: A, B, C
+dist(A, B) = 5
+dist(B, C) = 3
+dist(A, C) < 7
+dist(A, C) > 2

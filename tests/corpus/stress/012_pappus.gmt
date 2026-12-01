@@ -1,0 +1,14 @@
+// expect: VALID
+// why: Pappus: for A,B,C on one line and X,Y,Z on another, the points AY^BX, AZ^CX, BZ^CY are collinear.
+point: A, B, C, X, Y, Z
+line: l, m
+l.points(A, B, C)
+m.points(X, Y, Z)
+line: .points(A, Y) -> ay, .points(B, X) -> bx
+line: .points(A, Z) -> az, .points(C, X) -> cx
+line: .points(B, Z) -> bz, .points(C, Y) -> cy
+point: {ay, bx} -> P
+point: {az, cx} -> Q
+point: {bz, cy} -> R
+line: .points(P, Q) -> n
+n.points(R)

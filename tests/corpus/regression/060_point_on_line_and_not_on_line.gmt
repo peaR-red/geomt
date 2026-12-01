@@ -1,0 +1,6 @@
+// expect: E302
+// why: C is required on l and also asserted not on l; per the spec the ! assertion is a genericity check that fails when forced, reported as E302.
+point: A, B
+line: l
+l.points(A, B)
+point: {l} && !{l} -> C

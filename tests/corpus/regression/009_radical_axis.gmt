@@ -1,0 +1,13 @@
+// expect: VALID
+// why: A point P on the common chord line XY of two circles has equal power with respect to both circles.
+point: O1, O2, A1, A2
+circle: .rad(O1, A1) -> p, .rad(O2, A2) -> q
+point: {p, q} -> X; Y
+line: .points(X, Y) -> r
+point: {r} -> P
+line: s, t
+s.points(P)
+t.points(P)
+point: {s, p} -> A; B
+point: {t, q} -> C; D
+dist(P, A) * dist(P, B) = dist(P, C) * dist(P, D)

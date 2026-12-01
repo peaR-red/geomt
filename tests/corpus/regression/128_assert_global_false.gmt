@@ -1,0 +1,12 @@
+// expect: E401
+// assert: Everything=false
+// why: a false general statement: perpendicular lines are not parallel to a line through a point of both
+import: (perp) -> basic
+
+assert Everything: (line._l, line._m)
+  {
+    point: .perp(_l, _m) -> _p
+  } =>
+  {
+    dist(_p, _p) > 0
+  }

@@ -1,0 +1,9 @@
+// expect: E301
+// why: Four points in the plane cannot have all six pairwise distances equal to 1 (regular tetrahedron needs 3D); the absolute length 1 rules out the all-coincident solution.
+point: A, B, C, D
+dist(A, B) = 1
+dist(A, C) = dist(A, B)
+dist(A, D) = dist(A, B)
+dist(B, C) = dist(A, B)
+dist(B, D) = dist(A, B)
+dist(C, D) = dist(A, B)

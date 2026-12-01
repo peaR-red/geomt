@@ -1,0 +1,15 @@
+// expect: VALID
+// assert: NotOnLine=forced, EitherOr=forced
+// why: `!` and `||` work inside assertions (generic position: C is off the line AB)
+point: A, B, C
+line: .points(A, B) -> l
+
+assert NotOnLine:
+  {
+    !l.points(C)
+  }
+
+assert EitherOr:
+  {
+    l.points(C) || dist(A, B) > 0
+  }

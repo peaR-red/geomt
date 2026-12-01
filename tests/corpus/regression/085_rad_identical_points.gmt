@@ -1,0 +1,5 @@
+// expect: E123
+// why: c.rad(A, A) would give a circle of radius zero (centre and radius point identical).
+point: A
+circle: c
+c.rad(A, A)

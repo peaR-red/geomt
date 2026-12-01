@@ -1,0 +1,6 @@
+// expect: E301
+// why: The midpoint M of AB lies on segment AB so angle AMB is 180 degrees, never 90.
+import: midpoint -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+angle(A, M, B) = 90°

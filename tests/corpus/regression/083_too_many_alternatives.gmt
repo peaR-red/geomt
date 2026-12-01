@@ -1,0 +1,4 @@
+// expect: E121
+// why: Seven conjoined two-way disjunctions expand to 128 alternatives, over the cap of 64 per condition.
+point: A, B
+(dist(A, B) = 1 || dist(A, B) = 11) && (dist(A, B) = 2 || dist(A, B) = 12) && (dist(A, B) = 3 || dist(A, B) = 13) && (dist(A, B) = 4 || dist(A, B) = 14) && (dist(A, B) = 5 || dist(A, B) = 15) && (dist(A, B) = 6 || dist(A, B) = 16) && (dist(A, B) = 7 || dist(A, B) = 17)

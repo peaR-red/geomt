@@ -1,0 +1,41 @@
+name: Bug report
+description: GeoMT gives a wrong verdict, crashes, or reports something misleading
+labels: [bug]
+body:
+  - type: textarea
+    id: program
+    attributes:
+      label: The (minimal) GeoMT program
+      description: The smallest `.gmt` program that shows the problem.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: Exactly what you ran, including `--seed`, `--attempts` and the like.
+      placeholder: geomt prog.gmt --seed 3
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What GeoMT said
+      description: The console output (and the relevant part of the report, if useful).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Output of `geomt --version`, your Python version, your operating system.
+    validations:
+      required: true

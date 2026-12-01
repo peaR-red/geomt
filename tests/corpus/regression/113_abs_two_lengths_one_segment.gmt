@@ -1,0 +1,5 @@
+// expect: E301
+// why: one segment cannot have lengths 3 and 4.  (Scale-free, AB = (4/3) AB only has the collapsed solution A = B; the stated length forbids that, so this is an inconsistency, not a forced degeneracy.)
+point: A, B
+dist(A, B) = 3
+dist(A, B) = 4

@@ -1,0 +1,7 @@
+// expect: VALID
+// why: A and C on the same side of B on a common line give angle ABC = 0 degrees, with A, B, C distinct.
+point: A, B, C, D
+line: l
+l.points(A, B, C, D)
+angle(A, B, C) = 0°
+angle(A, B, D) = 180°

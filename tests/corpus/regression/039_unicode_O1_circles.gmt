@@ -1,0 +1,8 @@
+// expect: VALID
+// why: The line of centres of two intersecting circles is perpendicular to the common chord AB at its midpoint M (subscript and Greek names).
+import: midpoint -> basic
+point: O₁, O₂, A
+circle: .rad(O₁, A) -> ω₁, .rad(O₂, A) -> ω₂
+point: {ω₁, ω₂} -> B
+point: .midpoint(A, B) -> M
+angle(O₁, M, A) = 90°

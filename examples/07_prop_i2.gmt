@@ -1,0 +1,19 @@
+// CASE STUDY (see CASE_STUDY_I2.md): this attempt at Elements I.2 validates with BC = 5 and AD = 3
+// because the construction never says on which side of B and A the produced lines meet the circles.
+// 08_prop_i2_fixed.gmt states the direction (`beyond`) and proves  dist(A,D) = dist(B,C).
+method equilateral: (point._a,point._b) -> point._c
+  {
+    circle: .rad(_a,_b) && .points(_c) -> _f, .rad(_b,_a) && .points(_c) -> _g
+  }
+
+method copy_segment: (point._a,point._b,point._c) -> point._x
+  {
+    point: .equilateral(_a,_b) -> _d, _e, _f, _g
+    line: .points(_d,[_a,_b],[_e,_f],[_x,_g]) -> _l; _m
+    circle: .rad(_b,_c) && .points(_g) -> _p, .rad(_d,_g) && .points(_x) -> _q
+  }
+
+point: A, B, C
+dist(B,C) = 5
+point: .copy_segment(A,B,C) -> D
+dist(A,D) = 3

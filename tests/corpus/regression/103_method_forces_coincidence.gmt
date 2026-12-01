@@ -1,0 +1,6 @@
+// expect: E304
+// why: the output is forced to coincide with the argument.
+method same: (point._a) -> point._b
+{
+  dist(_a, _b) = 0
+}

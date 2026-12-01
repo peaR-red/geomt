@@ -1,0 +1,7 @@
+// expect: VALID
+// why: A right angle at B with legs 3 and 4 gives hypotenuse exactly 5 (Pythagorean triple).
+point: A, B, C
+dist(A, B) = 3
+dist(B, C) = 4
+angle(A, B, C) = 90°
+dist(A, C) = 5

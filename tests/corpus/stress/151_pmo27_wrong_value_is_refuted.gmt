@@ -1,0 +1,66 @@
+// expect: E401
+// assert: AP_is_28_over_5=false
+// why: PMO 27 with AP = 35 replaced by an assertion about the other branch's value 28/5: refuted, the figure forces AP = 35
+import: (perp, beyond) -> basic
+// Point D is the foot of the altitude from A of an acute triangle ABC to side BC.
+// The perpendicular bisector of BC meets lines AC and AB at E and P, respectively.
+// The line through E parallel to BC meets line DP at X, and lines AX and BE meet
+// at Q. Given that the length of AP is a whole number, if AX=14 and XQ=6, find AP.
+
+// foot of an altitude
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+// perpendicular bisector
+method perp_bis: (point._a,point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+// parallel line
+method parallel: (point._p, line._l) -> line._m
+  {
+    line: _k
+    point: .perp(_l, _k) -> _f
+    _k.points(_p)
+    _p.perp(_k, _m)
+  }
+
+point: A, B, C
+// acute condition
+angle(A,B,C) < 90
+angle(C,A,B) < 90
+angle(B,C,A) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+
+line: .points(B,C) -> m
+point: .foot(A,m) -> D
+
+line: .perp_bis(B,C) -> n, .points(A,B) -> l, .points(A,C) -> k
+// TO-DO for v0.1.4: support bracket zip in {}
+//   point: {n,[k,l]} -> E; P
+point: {n,k} -> E, {n,l} -> P
+
+line: .points(D,P) -> g, .parallel(E,m) -> p
+point: {p,g} -> X
+
+line: .points(A,X) -> q, .points(B,E) -> r
+// If AX < AQ, AP = 35. If AQ < AX, AP = 28/5. We use the former.
+// The engine should be able to deduce that D lies between B and M, where M
+// is the midpoint of BC.
+point: {q,r} && .beyond(A,X) -> Q
+
+dist(A,X) = 14
+dist(X,Q) = 6
+
+// AP = 35 is a theorem of this figure, not a premise.
+assert AP_is_28_over_5:
+  {
+    dist(A,P) = 28 / 5
+  }

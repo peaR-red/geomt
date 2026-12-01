@@ -1,0 +1,7 @@
+// expect: VALID
+// assert: Order=partial
+// why: three free points: whether _a is closer to _b than _c is depends on the points
+assert Order: (point._a, point._b, point._c)
+  {
+    dist(_a, _b) < dist(_b, _c)
+  }

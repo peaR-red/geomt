@@ -1,0 +1,4 @@
+// expect: E112
+// why: modules contain methods and imports only; importing a module that has an assertion is rejected
+import: (anything) -> mod_assert
+point: A

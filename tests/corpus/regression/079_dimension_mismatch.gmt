@@ -1,0 +1,4 @@
+// expect: E115
+// why: A length (dist) cannot be set equal to an angle.
+point: A, B, C
+dist(A, B) = angle(A, B, C)

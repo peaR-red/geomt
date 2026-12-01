@@ -1,0 +1,20 @@
+// Euclid, Elements Book I: constructions as methods.
+import: beyond -> basic
+
+// I.1  Construct an equilateral triangle on a given segment: _c is its apex.
+method equilateral: (point._a, point._b) -> point._c
+{
+  circle: .rad(_a, _b) && .points(_c) -> _f, .rad(_b, _a) && .points(_c) -> _g
+}
+
+// I.2  Place at the point _a a segment _a_x equal to the segment _b_c.
+// Equivalently, dist(_a,_x) = dist(_b,_c), but this is more synthetic
+method copy_segment: (point._a, point._b, point._c) -> point._x
+{
+  point: .equilateral(_a, _b) -> _d
+  circle: .rad(_b, _c) -> _p
+  point: .beyond(_d, _b) && {_p} -> _g
+  circle: .rad(_d, _g) -> _q
+  _x.beyond(_d, _a)
+  _q.points(_x)
+}

@@ -1,0 +1,5 @@
+// expect: E002
+// why: The argument list of l.points is never closed, which is a syntax error.
+point: A, B
+line: l
+l.points(A, B

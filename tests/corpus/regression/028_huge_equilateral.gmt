@@ -1,0 +1,7 @@
+// expect: VALID
+// why: An equilateral triangle of side 1000000 exists with all angles 60 degrees; only the absolute scale is large.
+point: A, B, C
+dist(A, B) = 1000000
+dist(B, C) = 1000000
+dist(A, C) = 1000000
+angle(A, B, C) = 60°

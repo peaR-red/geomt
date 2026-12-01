@@ -1,0 +1,4 @@
+// expect: E102
+// why: The name A is first a point and then redeclared as a circle; objects cannot be overwritten.
+point: A, B
+circle: A
