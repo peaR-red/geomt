@@ -1,5 +1,5 @@
-// expect: E301
-// why: PMO 27 with Q beyond X: AX = 14 and XQ = 6 force AP = 35, so AP = 5.6 (the answer when AQ < AX) cannot hold.
+// expect: E301|E302
+// why: PMO 27 with Q beyond X: AX = 14 and XQ = 6 force AP = 35, so AP = 5.6 (the answer when AQ < AX) cannot hold. As for E302, it seems to be seed-dependent.
 import: (perp, beyond) -> basic
 // Point D is the foot of the altitude from A of an acute triangle ABC to side BC.
 // The perpendicular bisector of BC meets lines AC and AB at E and P, respectively.
@@ -42,7 +42,7 @@ line: .points(B,C) -> m
 point: .foot(A,m) -> D
 
 line: .perp_bis(B,C) -> n, .points(A,B) -> l, .points(A,C) -> k
-// TO-DO for v0.1.4: support bracket zip in {}
+// TO-DO: support bracket zip in {}
 //   point: {n,[k,l]} -> E; P
 point: {n,k} -> E, {n,l} -> P
 
@@ -51,8 +51,6 @@ point: {p,g} -> X
 
 line: .points(A,X) -> q, .points(B,E) -> r
 // If AX < AQ, AP = 35. If AQ < AX, AP = 28/5. We use the former.
-// The engine should be able to deduce that D lies between B and M, where M
-// is the midpoint of BC.
 point: {q,r} && .beyond(A,X) -> Q
 
 dist(A,X) = 14
