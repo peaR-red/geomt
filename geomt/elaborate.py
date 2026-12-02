@@ -18,6 +18,19 @@ STDLIB = os.path.join(os.path.dirname(__file__), "stdlib")
 _ids = itertools.count(1)
 
 
+def _canon_expr(e):
+    t = e[0]
+    if t == "d":
+        return ("d",) + tuple(sorted((e[1].id, e[2].id)))
+    if t == "a":
+        return ("a", e[2].id) + tuple(sorted((e[1].id, e[3].id)))
+    if t == "neg":
+        return ("neg", _canon_expr(e[1]))
+    if t in ("+", "-", "*", "/"):
+        return (t, _canon_expr(e[1]), _canon_expr(e[2]))
+    return e
+
+
 def dimname(d):
     return {(0, 0): "a plain number", (1, 0): "a length", (0, 1): "an angle"}.get(d, f"length^{d[0]}·angle^{d[1]}")
 
@@ -25,20 +38,20 @@ def dimname(d):
 @dataclass(eq=False)
 class MethodDef:
     name: str
-    rkinds: tuple
-    params: list
+    rkinds: tuple             
+    params: list              
     rnames: tuple
     body: list
-    snapshot: dict
-    mtable: dict
+    snapshot: dict            
+    mtable: dict              
     span: Any
     file: str
     deps: set = field(default_factory=set)
     poisoned: bool = False
-    summary: Any = None
+    summary: Any = None       
 
     @property
-    def rkind(self):
+    def rkind(self):          
         return ", ".join(self.rkinds)
 
     def signature(self):
@@ -77,9 +90,9 @@ class Program:
     records: list
     defined: list
     imports: list
-    elab: Any = None
-    shadows: list = field(default_factory=list)
-    assertions: list = field(default_factory=list)
+    elab: Any = None          
+    shadows: list = field(default_factory=list)   
+    assertions: list = field(default_factory=list)   
 
 
 class Sink:
@@ -90,9 +103,9 @@ class Sink:
 class Scope:
     def __init__(self, glob, local=None, label=None, ph=None, declaring=frozenset(), methods=None):
         self.glob, self.local, self.label, self.ph, self.declaring = glob, local, label, ph, declaring
-        self.methods = methods
+        self.methods = methods          
         self.used = set()
-        self.recv_ids = set()
+        self.recv_ids = set()           
 
     def with_ph(self, ph, declaring):
         s = Scope(self.glob, self.local, self.label, ph, declaring, self.methods)
@@ -118,9 +131,10 @@ class Elaborator:
         self.call_stack: list = []
         self.deps_stack: list = []
         self._abs = False
-        self.testing = 0
+        self.testing = 0                      
         self.assertions: list = []
 
+    
     def err(self, code, msg, span, notes=()):
         notes = list(notes)
         if self.call_stack:
@@ -135,20 +149,27 @@ class Elaborator:
         lines = self.sources.get(span.file, [])
         return lines[span.line - 1].strip() if 0 < span.line <= len(lines) else ""
 
-    def stmt_text(self, span):
-        lines = self.sources.get(span.file, [])
-        if not 0 < span.line <= len(lines):
+    def stmt_text(self, st):
+        ex = getattr(st, "extent", None)
+        sp = ex or st.span
+        lines = self.sources.get(sp.file, [])
+        if not 0 < sp.line <= len(lines):
             return ""
-        t = lines[span.line - 1][max(span.col - 1, 0):].split("//")[0].strip()
-        if t.endswith("=>"):
-            t = t[:-2].rstrip()
-        while t.endswith("}") and t.count("}") > t.count("{"):
-            t = t[:-1].rstrip()
-        return t
+        if ex is None or sp.end <= 0:
+            return lines[sp.line - 1][max(sp.col - 1, 0):].split("//")[0].strip()
+        last = sp.end_line or sp.line
+        parts = []
+        for ln in range(sp.line, min(last, len(lines)) + 1):
+            t = lines[ln - 1].split("//")[0]
+            a = sp.col - 1 if ln == sp.line else 0
+            b = sp.end - 1 if ln == last else len(t)
+            parts.append(t[max(a, 0):b].strip())
+        return " ".join(p for p in parts if p)
 
     def new_obj(self, kind, name, span, hidden=False, owner=None):
         return Obj(next(_ids), kind, name, span, hidden, owner)
 
+    
     def run(self, stmts):
         top = Scope(self.G, methods=self.methods)
         for st in stmts:
@@ -164,6 +185,7 @@ class Elaborator:
         return Program(self.file, s.objects, s.clauses, s.records, self.defined, self.imports, elab=self,
                        shadows=s.shadows, assertions=self.assertions)
 
+    
     def exec_stmt(self, st, sc, top=False):
         if isinstance(st, A.MethodDef):
             return self.define(st)
@@ -183,10 +205,11 @@ class Elaborator:
             self.exec_cond(st.cond, sc)
             kind = "constraint"
         if rec:
-            self.sink.records.append(Record(st.span, self.src_line(st.span), kind, c0,
+            self.sink.records.append(Record(st.span, self.stmt_text(st), kind, c0,
                                             len(self.sink.clauses), o0, len(self.sink.objects),
                                             s0, len(self.sink.shadows)))
 
+    
     def assertion(self, st):
         if self.is_module:
             self.err("E112", "modules may only contain method definitions and imports", st.span,
@@ -215,17 +238,17 @@ class Elaborator:
         hyp, test = Sink(), Sink()
         hyp_text = []
         try:
-            self.sink = hyp
+            self.sink = hyp                                   
             for h in st.hyps:
-                hyp_text.append(self.stmt_text(h.span))
+                hyp_text.append(self.stmt_text(h))
                 self.exec_stmt(h, sc, top=True)
-            self.sink, self.testing, self.use_summaries = test, 1, False
+            self.sink, self.testing, self.use_summaries = test, 1, False     
             units = []
             for t in st.body:
                 c0 = len(test.clauses)
                 self.exec_stmt(t, sc)
                 kind = "decl" if isinstance(t, (A.Decl, A.TupleDecl)) else "test"
-                units.append((t.span, self.stmt_text(t.span), kind, c0, len(test.clauses)))
+                units.append((t.span, self.stmt_text(t), kind, c0, len(test.clauses)))
         finally:
             self.sink, self.testing, self.use_summaries = saved
         self.assertions.append(AssertionIR(st.name, st.span, is_global, params, hyp, test, units, hyp_text, local))
@@ -235,7 +258,7 @@ class Elaborator:
             n = len(item.names)
             specs = [None] * n if item.spec is None else self.broadcast(item.spec, n)
             if specs is None:
-                specs = [None] * n
+                specs = [None] * n          
             for ref, spec in zip(item.names, specs):
                 self.declare_one(st.kind, ref, spec, sc)
 
@@ -269,9 +292,9 @@ class Elaborator:
         table = sc.glob if sc.local is None else sc.local
         if spec is not None:
             self.exec_cond(spec, sc.with_ph(obj, sc.declaring | {n}))
-        table[n] = obj
+        table[n] = obj               
         if spec is not None or obj.id in sc.recv_ids:
-            sc.used.add(n)
+            sc.used.add(n)           
 
     def exec_tuple_decl(self, st, sc):
         table = sc.glob if sc.local is None else sc.local
@@ -294,6 +317,7 @@ class Elaborator:
                     table[ref.name] = o
                     sc.used.add(ref.name)
 
+    
     def broadcast(self, spec, n):
         bad = []
 
@@ -324,6 +348,7 @@ class Elaborator:
             return dataclasses.replace(node, x=self.map_calls(node.x, fn))
         return node
 
+    
     def dnf(self, n, pos):
         if isinstance(n, A.Inc):
             if len(n.names) == 1:
@@ -336,7 +361,7 @@ class Elaborator:
         parts = [self.dnf(c, pos) for c in n.items]
         if any(p is None for p in parts):
             return None
-        if isinstance(n, A.And) == pos:
+        if isinstance(n, A.And) == pos:                      
             out = [[]]
             for p in parts:
                 out = [a + b for a in out for b in p]
@@ -344,7 +369,7 @@ class Elaborator:
                     self.err("E121", f"condition expands to more than {MAX_ALTS} alternatives", n.span)
                     return None
             return out
-        return [alt for p in parts for alt in p]
+        return [alt for p in parts for alt in p]             
 
     def exec_cond(self, cond, sc):
         if self.testing:
@@ -368,7 +393,7 @@ class Elaborator:
                     continue
                 lit = self.lower(atom, pos, sc)
                 if lit is None:
-                    return
+                    return                                   
                 lits.append(lit)
             alts.append(lits)
         if alts != [[]]:
@@ -414,6 +439,7 @@ class Elaborator:
         lit = self._lower(atom, pos, sc)
         if lit is not None and lit.span is None:
             lit.span = getattr(atom, "extent", None) or getattr(atom, "span", None)
+            lit.via = tuple(self.call_stack)
         return lit
 
     def _lower(self, atom, pos, sc):
@@ -433,12 +459,13 @@ class Elaborator:
             return LInc(p, c, pos) if c else None
         return self.lower_rel(atom, pos, sc)
 
+    
     def coerce(self, t, dim):
         e, d, c = t
         if d == dim:
             return t
         if c is not None and d == (0, 0):
-            v = math.radians(c) if dim == (0, 1) else c
+            v = math.radians(c) if dim == (0, 1) else c      
             if dim[0] != 0:
                 self._abs = True
             return (("c", v, dim[0]), dim, v)
@@ -447,7 +474,7 @@ class Elaborator:
     NEGATED = {"=": "!=", "!=": "=", "<": ">=", ">": "<=", "<=": ">", ">=": "<"}
 
     def lower_rel(self, rel, pos, sc):
-        op = rel.op if pos else self.NEGATED[rel.op]
+        op = rel.op if pos else self.NEGATED[rel.op]          
         self._abs = False
         a, b = self.num(rel.lhs, sc), self.num(rel.rhs, sc)
         if not a or not b:
@@ -463,10 +490,14 @@ class Elaborator:
                 return None
         if a[2] is not None and b[2] is not None:
             self.warn("W203", "relation between two constants", rel.span)
+        elif not self.testing and op in ("=", "<=", ">=") and _canon_expr(a[0]) == _canon_expr(b[0]):
+            self.warn("W207", "both sides are the same quantity: the relation is true by definition and constrains nothing",
+                      getattr(rel, "extent", None) or rel.span,
+                      ["`dist` and `angle` are undirected: dist(A,B) is dist(B,A), angle(A,B,C) is angle(C,B,A)"])
         if op in ("=", "!="):
             cos = a[1] == (0, 1) and a[0][0] in ("a", "c") and b[0][0] in ("a", "c")
             return LEq(a[0], b[0], op == "=", cos, self._abs)
-        if op in (">", ">="):
+        if op in (">", ">="):                                   
             a, b = b, a
         return LLt(a[0], b[0], strict=op in ("<", ">"), absolute=self._abs, angle=a[1] == (0, 1))
 
@@ -532,6 +563,7 @@ class Elaborator:
             return None
         return (("a", *objs), (0, 1), None)
 
+    
     def resolve_call(self, call, sc, recv_objs=None):
         if recv_objs is None:
             if call.recvs is not None:
@@ -589,7 +621,7 @@ class Elaborator:
             self.err("E108", f"no method `.{call.method}` for {what}", call.span, notes)
             return
         for o in recv_objs:
-            sc.recv_ids.add(o.id)
+            sc.recv_ids.add(o.id)      
         self.invoke(md, call, recv_objs, args)
 
     def builtin(self, call, recv, args):
@@ -640,6 +672,8 @@ class Elaborator:
                 return None
             lits = [LCenter(recv, args[0], span=call.extent or call.span),
                     LEq(("r", recv), ("d", args[1], args[0]), span=call.extent or call.span)]
+        for l in lits:
+            l.via = tuple(self.call_stack)
         return lits
 
     def invoke(self, md, call, recvs, args):
@@ -664,9 +698,9 @@ class Elaborator:
         local = {pn: a for (k, pn), a in zip(md.params, args)}
         local.update(zip(md.rnames, recvs))
         sc = Scope(md.snapshot, local, label, methods=md.mtable)
-        self.call_stack.append((md.name, call.span))
+        self.call_stack.append((md.name, call.extent or call.span))
         summarize = md.summary is not None and self.use_summaries and not self.dry
-        if summarize:
+        if summarize:            
             outer, stage = self.sink, len(self.sink.records)
             self.sink = Sink()
         for st in md.body:
@@ -676,11 +710,13 @@ class Elaborator:
             lits = SUM.apply(md.summary, args, recvs, label)
             for l in lits:
                 l.span = call.extent or call.span
+                l.via = tuple(self.call_stack[:-1])       
             outer.clauses.append(Clause([lits], call.span))
             outer.shadows.append(Shadow(label, md.name, stage, list(args) + list(recvs),
                                         inner.objects, inner.clauses, call.span))
         self.call_stack.pop()
 
+    
     def standalone(self, md):
         import types
         saved = (self.sink, self.call_stack, self.dry, self.callcount.copy(), self.deps_stack)
@@ -702,7 +738,7 @@ class Elaborator:
             for st in md.body:
                 c0, o0 = len(sink.clauses), len(sink.objects)
                 self.exec_stmt(st, sc)
-                sink.records.append(Record(st.span, self.src_line(st.span), "decl" if isinstance(st, (A.Decl, A.TupleDecl)) else "constraint",
+                sink.records.append(Record(st.span, self.stmt_text(st), "decl" if isinstance(st, (A.Decl, A.TupleDecl)) else "constraint",
                                            c0, len(sink.clauses), o0, len(sink.objects)))
             return types.SimpleNamespace(objects=sink.objects, clauses=sink.clauses, records=sink.records,
                                          params=params, outs=outs, shadows=sink.shadows)
@@ -711,6 +747,7 @@ class Elaborator:
             self.callcount.clear()
             self.callcount.update(cc)
 
+    
     def define(self, m: A.MethodDef):
         bad = False
         if m.name in RESERVED_WORDS or m.name.startswith("_"):
@@ -769,6 +806,7 @@ class Elaborator:
                 self.warn("W201", f"scratch object `{n}` in `.{md.name}` is declared without any condition and never used", o.span,
                           ["a plain declaration adds nothing to the construction; give it a condition or remove it"])
 
+    
     def find_module(self, name):
         for d in self.search:
             p = os.path.join(d, name + ".gmt")
@@ -813,7 +851,7 @@ class Elaborator:
                                  ["available: " + (", ".join(have) or "(none)")])
                     chosen += found
             deps, stack = set(), list(chosen)
-            while stack:
+            while stack:                                      
                 for d in stack.pop().deps:
                     if d not in deps:
                         deps.add(d)

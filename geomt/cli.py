@@ -37,7 +37,7 @@ def main(argv=None) -> int:
 
     for flag in ("prove", "deduce", "render"):
         if getattr(a, flag):
-            print(f"geomt: --{flag} is planned but not implemented yet", file=sys.stderr)
+            print(f"geomt: --{flag} is planned but not implemented yet (see ROADMAP.md)", file=sys.stderr)
             return 2
     if not os.path.isfile(a.input):
         print(f"geomt: cannot read '{a.input}'", file=sys.stderr)

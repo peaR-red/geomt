@@ -6,6 +6,7 @@ dist/
 .venv/
 venv/
 .pytest_cache/
+sandbox/
 
 *.report.txt
 

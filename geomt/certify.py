@@ -29,6 +29,7 @@ def certify(el, md, samples=24, seed=11, tol=1e-9):
     vis = P + O
     nv = sum(R.SIZE[o.kind] for o in vis)
     summ_lits = SUM.apply(sm, P, O, "cert")
+    
     worst, body_dof, total = 0.0, None, 0
     for bi, (desc, lits) in enumerate(branches):
         res = R.solve_branch(sa.objects, ostage, lits, seed, 200, samples, False)
@@ -43,12 +44,14 @@ def certify(el, md, samples=24, seed=11, tol=1e-9):
             worst = max(worst, float(np.max(np.abs(r))) / max(1.0, float(np.max(np.abs(x[:nv])))))
             total += 1
     rep["body_samples"], rep["worst_residual"] = total, worst
+    
     vl = [(l, 0) for l in summ_lits]
     sres = R.solve_branch(vis, [0] * len(vis), vl, seed, 200, samples, False)
     rep["body_dof"], rep["summary_dof"] = body_dof, sres.dof
     if sres.status != "ok":
         rep["error"] = f"summary is not realizable ({sres.status})"
         return False, rep
+    
     from .ir import Shadow
     shadow = Shadow(f"{md.name}#cert", md.name, 0, list(vis), sa.objects[len(vis):], sa.clauses)
     ctx = R.Ctx(vis, [0] * len(vis), vl, seed, None)

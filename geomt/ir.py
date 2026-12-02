@@ -7,10 +7,10 @@ from typing import Any
 @dataclass(eq=False)
 class Obj:
     id: int
-    kind: str
-    name: str
+    kind: str            
+    name: str            
     span: Any
-    hidden: bool = False
+    hidden: bool = False  
     owner: str | None = None
 
 
@@ -19,8 +19,9 @@ class LInc:
     p: Obj
     c: Obj
     pos: bool = True
-    src: Any = None
-    span: Any = None
+    src: Any = None           
+    span: Any = None          
+    via: tuple = ()           
 
 
 @dataclass
@@ -30,6 +31,7 @@ class LCenter:
     pos: bool = True
     src: Any = None
     span: Any = None
+    via: tuple = ()           
 
 
 @dataclass
@@ -37,10 +39,11 @@ class LEq:
     a: tuple
     b: tuple
     pos: bool = True
-    cosform: bool = False
-    absolute: bool = False
+    cosform: bool = False     
+    absolute: bool = False    
     src: Any = None
     span: Any = None
+    via: tuple = ()           
 
 
 @dataclass
@@ -49,10 +52,11 @@ class LLt:
     b: tuple
     strict: bool = True
     absolute: bool = False
-    angle: bool = False
+    angle: bool = False       
     pos: bool = True
     src: Any = None
     span: Any = None
+    via: tuple = ()           
 
 
 @dataclass
@@ -63,6 +67,7 @@ class LCol:
     pos: bool = True
     src: Any = None
     span: Any = None
+    via: tuple = ()           
 
 
 @dataclass
@@ -72,27 +77,28 @@ class LPerp:
     pos: bool = True
     src: Any = None
     span: Any = None
+    via: tuple = ()           
 
 
 @dataclass
-class Clause:
+class Clause:                 
     alts: list
     span: Any = None
 
 
 @dataclass
 class Shadow:
-    label: str
+    label: str                
     method: str
-    stage: int
-    iface: list
-    objs: list
-    clauses: list
+    stage: int                
+    iface: list               
+    objs: list                
+    clauses: list             
     span: Any = None
 
 
 @dataclass
-class Record:
+class Record:                 
     span: Any
     text: str
     kind: str
@@ -100,7 +106,7 @@ class Record:
     c1: int
     o0: int
     o1: int
-    s0: int = 0
+    s0: int = 0               
     s1: int = 0
 
 
@@ -136,3 +142,7 @@ def show_lit(l):
 
 def show_clause(c):
     return "   OR   ".join(" ∧ ".join(show_lit(l) for l in alt) for alt in c.alts)
+
+
+def lit_origin(l):
+    return l.span, (l.via[0][1] if l.via else None)

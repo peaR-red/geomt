@@ -17,6 +17,8 @@ def render_diag(d, sources):
             txt, gut = lines[sp.line - 1], str(sp.line)
             out.append(f"{gut:>5} | {txt}")
             width = max(1, (sp.end - sp.col) if sp.end > sp.col else 1)
+            if sp.multiline:                                      
+                width = max(1, len(txt.rstrip()) - sp.col + 1)
             out.append(f"{'':>5} | {' ' * (sp.col - 1)}{'^' * width}")
     out += [f"      = note: {n}" for n in d.notes]
     return "\n".join(out)
@@ -45,6 +47,8 @@ def _audit_lines(mc):
                                                      f"{mc.out_free} degree(s) of freedom remain for the caller to choose"))
     out += [f"    {d}" for d in mc.detail]
     return out
+
+
 
 
 DETAIL = {"brief": (15, 5, 5), "normal": (60, 15, 10), "full": (None, None, None)}
@@ -76,6 +80,11 @@ def build_report(val, detail="normal", limit=None) -> str:
           f"Constraints:  {len(p.clauses)} clause(s), {nlit} literal(s) in the first alternatives",
           f"Methods:      {len(p.defined)} defined in this file, {len(p.imports)} import statement(s)",
           f"Diagnostics:  {len(val.diags.errors)} error(s), {len(val.diags.warnings)} warning(s)"]
+    imp = getattr(val, "implied", [])
+    if imp:
+        full = sum(1 for im in imp if getattr(im, "full", True))
+        L.append(f"Implied:      {full} statement(s) already follow from the earlier ones"
+                 + (f", {len(imp) - full} in part" if len(imp) > full else "") + " (I340)")
     if p.assertions:
         c = Counter(r.status for r in getattr(val, "assertions", []))
         L.append(f"Assertions:   {len(p.assertions)} declared: " + (", ".join(f"{c[k]} {k}" for k in
@@ -219,7 +228,7 @@ def _choices_lines(ch, nl=15):
         var = ch.varying
         out.append(f"    configuration types: {ch.n_types} over {ch.n_samples} sampled realizations "
                    "(no continuous deformation changes the order of points forced onto a line)")
-        exp = ch.merged or ch.explained
+        exp = ch.merged or ch.explained                      
         head = ["#", "samples"] + [f"L{i + 1}" for i in range(len(var))] + [f"F{i + 1}" for i in range(len(exp))]
         rows = [[str(i + 1), str(t.count)] + t.cells + (t.mholds if ch.merged else t.holds) for i, t in enumerate(ch.types)]
         w = [max(len(h), *(len(r[k]) for r in rows)) for k, h in enumerate(head)]

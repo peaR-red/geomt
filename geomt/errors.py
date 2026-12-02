@@ -6,17 +6,22 @@ from dataclasses import dataclass, field
 class Span:
     file: str
     line: int
-    col: int
-    end: int = 0
+    col: int          
+    end: int = 0      
+    end_line: int = 0  
 
     def __str__(self):
         return f"{self.file}:{self.line}:{self.col}"
 
+    @property
+    def multiline(self):
+        return self.end_line > self.line
+
 
 @dataclass
 class Diagnostic:
-    severity: str
-    code: str
+    severity: str                 
+    code: str                     
     message: str
     span: Span | None = None
     notes: list = field(default_factory=list)

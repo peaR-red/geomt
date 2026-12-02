@@ -10,11 +10,12 @@ from . import realize as R
 from .realize import Ctx, SIZE, Timeout, TOL, HIDDEN_GAP, lm, _item, _rows, _comp, _ev, _evg, _cosv, _unscale, \
     _must_differ, _line_embs, _scale_o
 
-REL = 1e-7
+REL = 1e-7                  
 WITNESS_TRIES = 14
-MAX_COMBOS = 24
+MAX_COMBOS = 24             
 
 T, F, U = True, False, None
+
 
 
 def _walk_undefined(e, x, eps):
@@ -72,6 +73,7 @@ def _or(vals):
     return out
 
 
+
 def _expr_objs(e, out):
     t = e[0]
     if t == "c":
@@ -100,13 +102,14 @@ def lit_objs(l):
     return out
 
 
+
 class _Problem:
     def __init__(self, iface, wobjs, lits, L, seed):
         self.iface, self.wobjs, self.lits, self.L = iface, wobjs, lits, L
         objs = iface + wobjs
         self.ctx = Ctx(objs, [0] * len(objs), [(l, 0) for l in lits], seed, None, unit=L)
         self.s = self.ctx.system(0)
-        self.s.pins = []
+        self.s.pins = []                                   
         self.n0 = sum(SIZE[o.kind] for o in iface)
         self.ws = [R.SIZE[o.kind] for o in wobjs]
 
@@ -161,19 +164,19 @@ class _Problem:
 
 @dataclass
 class Context:
-    desc: str
-    objs: list
-    off: dict
-    samples: list
-    choices: object = None
-    free_ids: set = field(default_factory=set)
+    desc: str                  
+    objs: list                 
+    off: dict                  
+    samples: list              
+    choices: object = None     
+    free_ids: set = field(default_factory=set)    
 
 
 @dataclass
 class UnitResult:
     text: str
     line: int
-    kind: str
+    kind: str                  
     true: int = 0
     false: int = 0
     undef: int = 0
@@ -184,22 +187,22 @@ class AssertionResult:
     name: str
     span: object
     is_global: bool
-    status: str = "undetermined"
+    status: str = "undetermined"        
     reason: str = ""
-    n: int = 0
+    n: int = 0                          
     n_true: int = 0
     n_false: int = 0
     n_undef: int = 0
     units: list = field(default_factory=list)
     hyp: list = field(default_factory=list)
-    cases: list = field(default_factory=list)
+    cases: list = field(default_factory=list)     
     conditions: list = field(default_factory=list)
     fails_when: list = field(default_factory=list)
-    sides: list = field(default_factory=list)
+    sides: list = field(default_factory=list)     
     contexts: int = 0
-    counterexample: str = ""
-    failing: list = field(default_factory=list)
-    free_refs: list = field(default_factory=list)
+    counterexample: str = ""            
+    failing: list = field(default_factory=list)   
+    free_refs: list = field(default_factory=list)  
 
 
 class _Evaluator:
@@ -266,7 +269,7 @@ def evaluate(a, contexts, seed, deadline):
     ev = _Evaluator(a, seed)
     r = AssertionResult(a.name, a.span, a.is_global, hyp=list(a.hyp_text), contexts=len(contexts))
     r.units = [UnitResult(text, sp.line, kind) for (sp, text, kind, c0, c1) in a.units]
-    case_rows = []
+    case_rows = []                                       
     all_idx = list(range(len(ev.clauses)))
     for ctx in contexts:
         truth = []
@@ -323,7 +326,7 @@ def evaluate(a, contexts, seed, deadline):
     return r
 
 
-_STOP = r'\s(){}\[\],;:.=!&|<>+\-*/^#"°'
+_STOP = r'\s(){}\[\],;:.=!&|<>+\-*/^#"°'          
 
 
 def witness_form(text, name):
@@ -407,7 +410,8 @@ def _case_table(r, case_rows):
         return
 
 
-SIDE_MIN = 2
+SIDE_MIN = 2                
+
 
 def _sidedness(r, case_rows, a):
     for ctx, truth in case_rows:
@@ -426,7 +430,7 @@ def _sidedness(r, case_rows, a):
         for q, rr in itertools.combinations(range(n), 2):
             d = X[:, rr] - X[:, q]
             cr = d[:, None, 0] * (X[:, :, 1] - X[:, q, None, 1]) - d[:, None, 1] * (X[:, :, 0] - X[:, q, None, 0])
-            sg = np.sign(cr) * (np.abs(cr) > 1e-7 * ext[:, None] ** 2)
+            sg = np.sign(cr) * (np.abs(cr) > 1e-7 * ext[:, None] ** 2)           
             for p_, s_ in itertools.combinations([k for k in range(n) if k not in (q, rr)], 2):
                 prod = sg[:, p_] * sg[:, s_]
                 if (prod == 0).any():
@@ -447,6 +451,7 @@ def _sidedness(r, case_rows, a):
             if len(r.sides) >= 2:
                 break
         return
+
 
 
 def _shift_records(recs, do, dc, ds):

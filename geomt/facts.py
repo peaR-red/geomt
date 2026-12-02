@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import itertools
 import math
 from collections import defaultdict
@@ -46,8 +47,8 @@ class FactResult:
     fact: Fact
     support: int
     total: int
-    classification: str
-    where: frozenset = frozenset()
+    classification: str       
+    where: frozenset = frozenset()   
 
     def render(self, byid):
         return f"{self.classification}: {self.fact.text(byid)}" + (
@@ -113,6 +114,7 @@ def _between(a, b, c, off, x, tol):
     cx, cy = _point_value(c, off, x)
     ux, uy = ax - bx, ay - by
     vx, vy = cx - bx, cy - by
+    
     return ux * vx + uy * vy < -(tol * tol)
 
 
@@ -121,6 +123,7 @@ def _seg_key(a, b):
 
 
 def _angle_key(a, v, c):
+    
     return ((a.id, v.id, c.id) if a.id < c.id else (c.id, v.id, a.id))
 
 
@@ -178,6 +181,7 @@ def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
     order_tol = ORDER_EPS * scale
     out = set()
 
+    
     for p in pts:
         for c in curves:
             key = (p.id, c.id)
@@ -186,16 +190,21 @@ def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
             if _incidence(p, c, off, x) < tol:
                 out.add(Fact("inc", key))
 
+    
     for a, b, c in itertools.combinations(pts, 3):
         if abs(_collinear(a, b, c, off, x)) < col_tol * scale:
             ids = tuple(sorted((a.id, b.id, c.id)))
+            
+            
             if not any({a.id, b.id, c.id} <= pids for pids in declared_lines.values()):
                 out.add(Fact("col", ids))
+            
             for middle, left, right in ((a, b, c), (b, a, c), (c, a, b)):
                 if _between(left, middle, right, off, x, order_tol):
                     ends = (left.id, right.id) if left.id < right.id else (right.id, left.id)
                     out.add(Fact("between", (ends[0], middle.id, ends[1])))
 
+    
     segs = list(itertools.combinations(pts, 2))
     values = [(_seg_key(a, b), _distance(a, b, off, x)) for a, b in segs]
     for group in _group_equal(values, tol):
@@ -204,6 +213,7 @@ def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
             if key not in declared_eqdist:
                 out.add(Fact("eqdist", key))
 
+    
     angles = []
     for v in pts:
         others = [p for p in pts if p.id != v.id]
@@ -257,7 +267,7 @@ def sample_fact_sets(objs, off, realizations, pos):
     return [{f.key for f in _sample_facts(objs, off, x, di, de, da, dl)} for x in realizations]
 
 
-KIND_ORDER = {"inc": 0, "col": 1, "eqdist": 2, "eqangle": 3, "between": 4}
+KIND_ORDER = {"inc": 0, "col": 1, "order": 1, "eqdist": 2, "eqangle": 3, "between": 4}
 
 
 class _UF:
@@ -275,7 +285,25 @@ class _UF:
         self.p[self.find(a)] = self.find(b)
 
 
-def merge_facts(items, byid):
+def _linear_order(ids, betw):
+    if len(ids) < 3:
+        return None
+    mid = {i: 0 for i in ids}
+    for a, b, c in itertools.combinations(sorted(ids), 3):
+        hit = [m for m, e1, e2 in ((a, b, c), (b, a, c), (c, a, b)) if (min(e1, e2), m, max(e1, e2)) in betw]
+        if len(hit) != 1:
+            return None
+        mid[hit[0]] += 1
+    ends = sorted(i for i in ids if mid[i] == 0)
+    if len(ends) != 2:
+        return None
+    e1, e2 = ends
+    rest = [i for i in ids if i not in ends]
+    rest.sort(key=functools.cmp_to_key(lambda x, y: -1 if (min(e1, y), x, max(e1, y)) in betw else 1))
+    return [e1] + rest + [e2]
+
+
+def merge_facts(items, byid, order=False):
     by_tok = defaultdict(list)
     for f, tok in items:
         by_tok[tok].append(f)
@@ -314,7 +342,7 @@ def merge_facts(items, byid):
             txt = (f"{pts[0]} lies on {c.kind} {c.name}" if len(pts) == 1
                    else f"{', '.join(pts)} lie on {c.kind} {c.name}")
             out.append((txt, fl, tok, "inc"))
-        sets = []
+        sets = []                                                
         for f in cols:
             t = set(f.args)
             merged = [u for u in sets if len(u[0] & t) >= 2]
@@ -322,7 +350,14 @@ def merge_facts(items, byid):
                 sets.remove(u)
                 t |= u[0]
             sets.append((t, [g for u in merged for g in u[1]] + [f]))
+        betw = {f.args for f in rest if f.kind == "between"} if order else set()
         for t, fl in sets:
+            seq = _linear_order(sorted(t), betw) if order else None
+            if seq is not None:                                  
+                used = [f for f in rest if f.kind == "between" and set(f.args) <= t]
+                rest = [f for f in rest if f not in used]
+                out.append((f"{', '.join(nm(i) for i in seq)} are collinear, in this order", fl + used, tok, "order"))
+                continue
             names = sorted(nm(i) for i in t)
             out.append((f"{', '.join(names)} are collinear", fl, tok, "col"))
         for f in rest:
@@ -336,7 +371,7 @@ def compact_lines(results, byid):
     byfact = {r.fact: r for r in results}
     lines = []
     for cls in ("forced", "partial"):
-        for text, fl, tok in merge_facts([i for i in items if i[1][0] == cls], byid):
+        for text, fl, tok in merge_facts([i for i in items if i[1][0] == cls], byid, order=True):
             if cls == "forced":
                 lines.append(f"forced: {text}")
             else:

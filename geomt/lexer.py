@@ -2,12 +2,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from .errors import Span
 
+
 RESERVED = set('(){}[],;:.=!&|<>+-*/^#"°')
 
 
 @dataclass
 class Tok:
-    kind: str
+    kind: str      
     value: str
     span: Span
 
@@ -26,6 +27,7 @@ def tokenize(text: str, filename: str) -> list[Tok]:
     while i < n:
         c = text[i]
         if c == "\n":
+            
             if depth == 0 and toks and toks[-1].kind != "NL":
                 toks.append(Tok("NL", "\n", span(i, i + 1)))
             i += 1; line += 1; ls = i
@@ -54,6 +56,7 @@ def tokenize(text: str, filename: str) -> list[Tok]:
             j += 1
         word = text[i:j]
         if word.isascii() and word.isdigit():
+            
             if j + 1 < n and text[j] == "." and text[j + 1].isascii() and text[j + 1].isdigit():
                 k = j + 1
                 while k < n and text[k].isascii() and text[k].isdigit():

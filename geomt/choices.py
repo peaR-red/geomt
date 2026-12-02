@@ -11,38 +11,38 @@ EXACT_KINDS = ("inc", "col", "eqdist", "eqangle")
 
 @dataclass
 class LineOrder:
-    names: list
-    patterns: list
-    forced: bool
+    names: list                 
+    patterns: list              
+    forced: bool                
 
 
 @dataclass
 class Explained:
-    text: str
+    text: str                   
     support: int
     total: int
-    type_determined: bool
-    conditions: list | None
+    type_determined: bool       
+    conditions: list | None     
 
 
 @dataclass
 class TypeRow:
-    cells: list
-    count: int
-    holds: list
-    mholds: list = field(default_factory=list)
+    cells: list                 
+    count: int                  
+    holds: list                 
+    mholds: list = field(default_factory=list)      
 
 
 @dataclass
 class Choices:
     n_samples: int
-    n_types: int
+    n_types: int                
     lines: list = field(default_factory=list)
     explained: list = field(default_factory=list)
-    merged: list = field(default_factory=list)
+    merged: list = field(default_factory=list)     
     types: list = field(default_factory=list)
-    groups: list = field(default_factory=list)
-    atoms: list = field(default_factory=list)
+    groups: list = field(default_factory=list)     
+    atoms: list = field(default_factory=list)      
 
     def explain(self, support):
         sup = frozenset(support)
@@ -117,8 +117,8 @@ def _prune_unseparable(S, orders, byid, separable):
 
 @dataclass
 class LineSet:
-    ids: tuple
-    orders: list
+    ids: tuple                  
+    orders: list                
 
     def alternatives(self, order):
         out = set()
@@ -141,7 +141,7 @@ def find_lines(objs, off, samples, free_ids, separable=None, determined=None):
         S = [p.id, q.id] + [r.id for r in pts if r is not p and r is not q
                             and _collinear_all(p, q, r, off, samples, scales)]
         if len(S) >= 3 and _collinear_all(p, q, p, off, samples, scales) is False:
-            continue
+            continue                                         
         if len(S) >= 3:
             sets.add(frozenset(S))
     sets = [s for s in sets if not any(s < t for t in sets)]
@@ -175,8 +175,8 @@ def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determine
     lines_found, byid, _ = find_lines(objs, off, samples, free_ids, separable, determined)
     name = lambda i: byid[i].name
 
-    lines, varying_cells, atoms = [], [], []
-    per_line = []
+    lines, varying_cells, atoms = [], [], []       
+    per_line = []                                  
     for ls in lines_found:
         S, orders = ls.ids, ls.orders
         three = len(S) == 3
@@ -204,6 +204,7 @@ def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determine
     for j, sg in enumerate(sigs):
         groups.setdefault(sg, []).append(j)
 
+    
     explained, merged, rows, row_groups = [], [], [], []
     if per_line:
         fact_sets = F.sample_fact_sets(objs, off, samples, pos)

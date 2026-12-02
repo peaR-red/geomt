@@ -8,12 +8,12 @@ MAX_BRANCHES = 8
 class MethodCheck:
     name: str
     signature: str
-    status: str = "skipped"
+    status: str = "skipped"          
     branches: int = 0
     branches_ok: int = 0
-    conditions: int = 0
-    involved: list = field(default_factory=list)
-    out_free: int = 0
+    conditions: int = 0              
+    involved: list = field(default_factory=list)     
+    out_free: int = 0                
     outs: list = field(default_factory=list)
     detail: list = field(default_factory=list)
     attempts: int = 0
@@ -34,7 +34,7 @@ def check_methods(program, diags, seed, attempts, deadline):
             mc.detail.append("not checked: the definition has errors")
             continue
         for use in ([True, False] if el.use_summaries else [False]):
-            saved, el.use_summaries = el.use_summaries, use
+            saved, el.use_summaries = el.use_summaries, use      
             try:
                 sa = el.standalone(md)
             finally:
@@ -72,7 +72,7 @@ def check_methods(program, diags, seed, attempts, deadline):
                 mc.detail.append(f"{len(good)} of {len(results)} disjunctive branches are realizable")
             continue
         bad = results[0]
-        for r in results:
+        for r in results:                              
             if r[2].status in ("inconsistent", "degenerate"):
                 bad = r
                 break

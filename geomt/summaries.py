@@ -18,16 +18,16 @@ def _canon_node(n, names):
         if n.name == "_":
             return ("ph",)
         if not n.name.startswith("_"):
-            raise _Impure(n.name)
+            raise _Impure(n.name)                       
         return ("v", names.setdefault(n.name, len(names)))
     if isinstance(n, (list, tuple)):
         return tuple(_canon_node(x, names) for x in n)
     if is_dataclass(n):
         if isinstance(n, A.Call) and n.method not in BUILTIN_CALLS:
-            raise _Impure(n.method)
+            raise _Impure(n.method)                     
         out = [type(n).__name__]
         for f in fields(n):
-            if f.name not in ("span", "extent"):
+            if f.name not in ("span", "extent"):            
                 out.append(_canon_node(getattr(n, f.name), names))
         return tuple(out)
     return n
@@ -52,9 +52,9 @@ def fingerprint(m: A.MethodDef) -> str | None:
 class Summary:
     name: str
     fingerprint: str
-    build: Callable
-    text: str
-    proof: str
+    build: Callable            
+    text: str                  
+    proof: str                 
 
 
 def _tag(lits, label):

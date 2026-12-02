@@ -9,7 +9,7 @@ description = "GeoMT: Geometry-based Multi-purpose Tool (a synthetic planar Eucl
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-authors = [{ name = "The GeoMT authors" }]
+authors = [{ name = "peaR-red" }]
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.22"]
 keywords = ["geometry", "euclidean geometry", "dsl", "olympiad", "constraint solving", "verification"]

@@ -1,0 +1,9 @@
+// expect: VALID
+// assert: Local=forced, Glob=forced
+// why: An assertion whose hypotheses and conclusion share one line; the hypothesis note must quote only the hypothesis statement.
+import: (midpoint, perp) -> basic
+point: A, B
+point: .midpoint(A, B) -> M
+assert Local: { dist(A, M) < dist(A, B) } => { dist(M, B) < dist(A, B) }
+assert Glob: (line._l, line._m) { point: .perp(_l, _m) -> _p } => { _l.points(_p)
+  _m.points(_p) }

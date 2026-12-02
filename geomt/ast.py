@@ -2,15 +2,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+
 @dataclass
 class Ref:
     name: str
     span: Any
 
 @dataclass
-class Group:
+class Group:                      
     items: list
     span: Any
+
 
 @dataclass
 class NumLit:
@@ -36,28 +38,29 @@ class Neg:
     x: Any
     span: Any
 
+
 @dataclass
-class Inc:
+class Inc:                        
     names: list
     span: Any
-    extent: Any = None
+    extent: Any = None            
 
 @dataclass
-class Rel:
-    op: str
+class Rel:                        
+    op: str                       
     lhs: Any
     rhs: Any
-    span: Any
-    extent: Any = None
+    span: Any                     
+    extent: Any = None            
 
 @dataclass
-class Call:
-    receiver: Any
+class Call:                       
+    receiver: Any                 
     method: str
     args: list
     span: Any
-    recvs: Any = None
-    extent: Any = None
+    recvs: Any = None             
+    extent: Any = None            
 
 @dataclass
 class Not:
@@ -74,9 +77,10 @@ class Or:
     items: list
     span: Any
 
+
 @dataclass
 class DeclItem:
-    spec: Any
+    spec: Any                     
     names: list
 
 @dataclass
@@ -84,22 +88,25 @@ class Decl:
     kind: str
     items: list
     span: Any
+    extent: Any = None
 
 @dataclass
-class TupleItem:
-    spec: Any
-    groups: list
+class TupleItem:                  
+    spec: Any                     
+    groups: list                  
 
 @dataclass
-class TupleDecl:
+class TupleDecl:                  
     kinds: list
     items: list
     span: Any
+    extent: Any = None
 
 @dataclass
 class Constraint:
     cond: Any
     span: Any
+    extent: Any = None
 
 @dataclass
 class Param:
@@ -111,13 +118,13 @@ class Param:
 class MethodDef:
     name: str
     params: list
-    outs: list
+    outs: list                    
     body: list
     span: Any
 
 @dataclass
 class ImportItem:
-    names: Any
+    names: Any                    
     module: Ref
 
 @dataclass

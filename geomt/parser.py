@@ -11,7 +11,9 @@ COMPARISONS = ("=", "!=", "<", ">", "<=", ">=")
 class Parser:
     def __init__(self, toks, diags: Diagnostics):
         self.t, self.i, self.d = toks, 0, diags
+        self.stmt_last = toks[0] if toks else None
 
+    
     def peek(self, k=0):
         return self.t[min(self.i + k, len(self.t) - 1)]
 
@@ -29,7 +31,11 @@ class Parser:
 
     def extent(self, start):
         last = self.t[max(self.i - 1, 0)].span
-        if last.line != start.line or last.end <= start.col:
+        if last.line < start.line:
+            return None
+        if last.line > start.line:
+            return Span(start.file, start.line, start.col, last.end, last.line)
+        if last.end <= start.col:
             return None
         return Span(start.file, start.line, start.col, last.end)
 
@@ -57,6 +63,7 @@ class Parser:
             self.next()
 
     def end_stmt(self):
+        self.stmt_last = self.t[max(self.i - 1, 0)]
         t = self.peek()
         if t.kind == "NL":
             self.next(); return
@@ -66,6 +73,7 @@ class Parser:
                  "(also inside `{ }` blocks)"] if self.is_sym(";") else []
         raise self.err(f"unexpected {self.describe(t)} after statement", notes=notes)
 
+    
     def skip_to_nl(self):
         while self.peek().kind not in ("NL", "EOF"):
             self.next()
@@ -85,11 +93,12 @@ class Parser:
         self.skip_to_nl()
         save = self.i
         self.skip_nl()
-        if self.is_sym("{"):
+        if self.is_sym("{"):          
             self.skip_block()
         else:
             self.i = save
 
+    
     def program(self):
         out = []
         while True:
@@ -103,6 +112,14 @@ class Parser:
                 self.recover_top()
 
     def statement(self, top):
+        start = self.peek()
+        node = self._statement(top)
+        if isinstance(node, (A.Decl, A.TupleDecl, A.Constraint)):
+            last, a = self.stmt_last.span, start.span
+            node.extent = Span(a.file, a.line, a.col, last.end, last.line if last.line > a.line else 0)
+        return node
+
+    def _statement(self, top):
         t = self.peek()
         if t.kind == "NAME":
             if t.value in TYPEWORDS and self.is_sym(":", 1):
@@ -308,6 +325,7 @@ class Parser:
             return A.ImportItem([n], self.name("a module name"))
         return A.ImportItem(None, n)
 
+    
     def cond(self):
         return self.or_()
 
@@ -342,7 +360,7 @@ class Parser:
             return self.tuple_call()
         if self.is_sym("("):
             save = self.i
-            try:
+            try:                                   
                 return self.relation()
             except ParseError:
                 self.i = save
@@ -404,6 +422,7 @@ class Parser:
         self.expect("]")
         return A.Group(items, t.span)
 
+    
     def relation(self):
         start = self.peek().span
         lhs = self.numexpr()

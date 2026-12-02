@@ -10,7 +10,7 @@ from .ir import show_lit, LEq
 from .realize import solve_branch
 
 MAX_BRANCHES = 32
-CORE_CHECKS = 36
+CORE_CHECKS = 36           
 CORE_SECONDS = 20.0
 
 
@@ -20,12 +20,12 @@ class Validation:
     program: Program
     diags: Diagnostics
     sources: dict
-    branches: list = field(default_factory=list)
+    branches: list = field(default_factory=list)      
     realized: bool = False
-    method_checks: list = field(default_factory=list)
-    summaries: bool = True
-    assertions: list = field(default_factory=list)
-    implied: list = field(default_factory=list)
+    method_checks: list = field(default_factory=list)  
+    summaries: bool = True                             
+    assertions: list = field(default_factory=list)     
+    implied: list = field(default_factory=list)        
 
     @property
     def valid(self):
@@ -36,6 +36,10 @@ class Validation:
         if self.diags.errors:
             return "INVALID"
         return "VALID (with warnings)" if self.diags.warnings else "VALID"
+
+
+def _all(n):
+    return "the only sampled realization" if n == 1 else f"all {n} sampled realizations"
 
 
 def _where(sources, span):
@@ -127,16 +131,29 @@ def minimal_core(program, ostage, lits, k, seed, deadline=None):
     return core, not out_of_budget() or len(core) <= 1
 
 
+def _span_text(sources, sp):
+    lines = sources.get(sp.file, [])
+    if not (0 < sp.line <= len(lines)):
+        return ""
+    txt = lines[sp.line - 1]
+    if sp.multiline:
+        return txt[sp.col - 1:].rstrip() + " ..."
+    return (txt[sp.col - 1:sp.end - 1] if sp.end > sp.col else txt.strip()).strip()
+
+
 def _lit_where(sources, l):
     sp = getattr(l, "span", None)
     if sp is None:
         return ""
-    lines = sources.get(sp.file, [])
-    if not (0 < sp.line <= len(lines)):
+    if not (0 < sp.line <= len(sources.get(sp.file, []))):
         return f"{sp.file.split('/')[-1]}:{sp.line}"
-    txt = lines[sp.line - 1]
-    frag = txt[sp.col - 1:sp.end - 1] if sp.end > sp.col else txt.strip()
-    return f"{sp.file.split('/')[-1]}:{sp.line}:{sp.col}: `{frag.strip()}`"
+    out = f"{sp.file.split('/')[-1]}:{sp.line}:{sp.col}: `{_span_text(sources, sp)}`"
+    via = getattr(l, "via", ())
+    if via:
+        call = via[0][1]
+        out += (f" (in `.{via[-1][0]}`, called at {call.file.split('/')[-1]}:{call.line}:{call.col}: "
+                f"`{_span_text(sources, call)}`)")
+    return out
 
 
 def _blame_span(program, info, res, rec, k):
@@ -145,7 +162,8 @@ def _blame_span(program, info, res, rec, k):
     for l, _ in res.blame:
         sp = getattr(l, "span", None)
         if id(l) in own and sp is not None and rec is not None and sp.file == rec.span.file \
-                and sp.line >= rec.span.line and (nxt is None or nxt.file != sp.file or sp.line < nxt.line) and sp.end > sp.col:
+                and sp.line >= rec.span.line and (nxt is None or nxt.file != sp.file or sp.line < nxt.line) \
+                and (sp.end > sp.col or sp.multiline):
             return sp
     return None
 
@@ -181,12 +199,12 @@ def _validate(path, search_paths, seed, attempts, samples, choices, deadline, su
         return _validate(path, search_paths, seed, attempts, samples, choices, deadline, False, True, discover)
     val.realized = True
 
-    from .methodcheck import check_methods
+    from .methodcheck import check_methods          
     val.method_checks = check_methods(program, diags, seed, attempts, deadline)
-    if diags.errors:
+    if diags.errors:                                
         return val
 
-    for desc, res, _ in val.branches:
+    for desc, res, _ in val.branches:                      
         ch = res.choices
         if res.status == "ok" and ch and ch.explained and ch.n_types > 1:
             exp = ch.merged or ch.explained
@@ -253,30 +271,64 @@ def _validate(path, search_paths, seed, attempts, samples, choices, deadline, su
 
 
 def _implied_statements(val):
-    ok = [b[1] for b in val.branches if b[1].status == "ok"]
+    ok = [b for b in val.branches if b[1].status == "ok"]
     if not ok:
         return
     key = lambda im: (im.stage, tuple(id(l) for l in im.lits))
-    common = {key(im): im for im in ok[0].implied}
-    for r in ok[1:]:
-        have = {key(im) for im in r.implied}
+    common = {key(im): im for im in ok[0][1].implied}
+    for b in ok[1:]:
+        have = {key(im) for im in b[1].implied}
         common = {k: im for k, im in common.items() if k in have}
-    val.implied = sorted(common.values(), key=lambda im: im.stage)
     p = val.program
+    atom = lambda l: l.span if getattr(l, "span", None) is not None else id(l)
+    total = {}                                         
+    for l, st in ok[0][2]["lits"]:
+        if l.pos:
+            total[(st, atom(l))] = total.get((st, atom(l)), 0) + 1
+    atoms = {}
+    for im in sorted(common.values(), key=lambda im: im.stage):
+        atoms.setdefault((im.stage, atom(im.lits[0])), []).append(im)
+    val.implied = []
+    for (st, ak), ims in atoms.items():
+        lits = [l for im in ims for l in im.lits]
+        merged = type(ims[0])(st, lits, min(im.n for im in ims), max(im.residual for im in ims),
+                              "ineq" if any(im.kind == "ineq" for im in ims) else "eq",
+                              max(im.probed for im in ims), len(lits) >= total.get((st, ak), len(lits)))
+        val.implied.append(merged)
     for im in val.implied:
         l0 = im.lits[0]
-        sp = l0.span or p.records[im.stage].span
-        if getattr(l0, "src", None) is not None:
-            what = p.records[im.stage].text
+        via = getattr(l0, "via", ())
+        if via:
+            sp = via[0][1]
+            what = _span_text(val.sources, sp) or p.records[im.stage].text
         else:
-            what = _lit_where(val.sources, l0).split(": ", 1)[-1].strip("`") or show_lit(l0)
-        notes = ["it constrains nothing new: the statements above it already force it, so it is a theorem of the "
-                 "construction so far (or a redundant premise)"]
-        if isinstance(l0, LEq) and l0.absolute:
+            sp = l0.span or p.records[im.stage].span
+            if getattr(l0, "src", None) is not None:
+                what = p.records[im.stage].text
+            else:
+                what = (_span_text(val.sources, l0.span) if l0.span is not None else "") or show_lit(l0)
+        sure = (f"it holds in {_all(im.n)} of them (worst residual {im.residual:.1e})"
+                if im.kind == "eq" else f"it holds in {_all(im.n)} of them")
+        if im.full:
+            head = f"`{what}` is implied by the statements above it: {sure}"
+            notes = ["it constrains nothing new: the statements above it already force it, so it is a theorem of the "
+                     "construction so far (or a redundant premise)"]
+        else:
+            head = (f"part of `{what}` is implied by the statements above it: " + "; ".join(show_lit(l) for l in im.lits)
+                    + f" (in {_all(im.n)} of them"
+                    + (f"; worst residual {im.residual:.1e})" if im.kind == "eq" else ")"))
+            notes = ["the rest of the statement is new information; only the listed parts add nothing"]
+        if isinstance(l0, LEq) and l0.absolute and im.full:
             notes.append("the number is not a free premise: the earlier statements determine it")
+        if im.kind == "ineq":
+            notes.append(f"an inequality is an open condition: the samples satisfy it, and {im.probed} solver run(s) "
+                         "that tried to find a realization violating it found none; evidence, not a proof")
+        if im.n == 1:
+            notes.append("the statements above it leave a single sampled realization here (a rigid figure, or other "
+                         "discrete choices were not sampled): if they admit another configuration this statement "
+                         "may be selecting one")
         notes.append("numerical evidence over sampled realizations, not a proof; `assert` states a consequence on purpose")
-        val.diags.info("I340", f"`{what}` is implied by the statements above it: it holds in all {im.n} sampled "
-                       f"realizations of them (worst residual {im.residual:.1e})", sp, notes)
+        val.diags.info("I340", head, sp, notes)
 
 
 def _free_hints(r):
@@ -301,12 +353,12 @@ def _scratch_coincidence(diags, res, prefix):
     if not vis or not hid:
         return
     X = np.array(res.samples)
-    V = np.stack([X[:, ctx.off[o.id]:ctx.off[o.id] + 2] for o in vis], 1)
+    V = np.stack([X[:, ctx.off[o.id]:ctx.off[o.id] + 2] for o in vis], 1)          
     ext = np.maximum(1e-9, np.abs(V - V.mean(axis=1, keepdims=True)).max(axis=(1, 2)))
     seen = set()
     for h in hid:
         H = X[:, ctx.off[h.id]:ctx.off[h.id] + 2]
-        close = np.abs(V - H[:, None, :]).max(axis=2) < 1e-7 * ext[:, None]
+        close = np.abs(V - H[:, None, :]).max(axis=2) < 1e-7 * ext[:, None]        
         for j in np.nonzero(close.any(axis=0))[0]:
             key = (h.owner or h.name.split("._")[0], vis[j].name)
             if key in seen:
@@ -335,7 +387,7 @@ def _assertions(val, seed, attempts, samples, choices, deadline, discover):
         if r.hyp:
             notes.append("under the hypotheses: " + "; ".join(h.strip() for h in r.hyp))
         if r.status == "forced":
-            val.diags.info("I401", f"{kind} `{r.name}` is forced: it holds in all {r.n} sampled realizations", r.span,
+            val.diags.info("I401", f"{kind} `{r.name}` is forced: it holds in {_all(r.n)}", r.span,
                            notes + (["numerical evidence over the samples, not a proof"]))
         elif r.status == "partial":
             notes.append(f"true in {r.n_true} and false in {r.n_false} of {r.n} sampled realizations"
@@ -360,7 +412,7 @@ def _assertions(val, seed, attempts, samples, choices, deadline, discover):
             if r.counterexample:
                 notes.append("objects named by the failing statement(s) there: " + r.counterexample)
             notes += _free_hints(r)
-            val.diags.error("E401", f"{kind} `{r.name}` is false: it fails in all {r.n} sampled realizations",
+            val.diags.error("E401", f"{kind} `{r.name}` is false: it fails in {_all(r.n)}",
                             r.span, notes)
         else:
             val.diags.warning("W402", f"{kind} `{r.name}` could not be resolved: " + (r.reason or "no verdict"),
