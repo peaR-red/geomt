@@ -8,9 +8,9 @@ from .ir import LInc, LCenter, LEq, LLt, LCol, LPerp, show_lit
 from .facts import analyze_facts, compact_lines
 
 SIZE = {"point": 2, "line": 2, "circle": 3}
-TOL = 1e-9                 
-COINCIDE = 1e-7            
-WANT = 12                  
+TOL = 1e-9
+COINCIDE = 1e-7
+WANT = 12
 _E: dict = {}
 
 
@@ -220,32 +220,33 @@ def _line_embs(X, A):
 
 @dataclass
 class BranchResult:
-    status: str = "inconsistent"          
+    status: str = "inconsistent"
     nsol: int = 0
-    dof: int | None = None            
-    dof_total: int | None = None      
+    dof: int | None = None
+    dof_total: int | None = None
     max_residual: float = float("nan")
-    issues: list = field(default_factory=list)       
-    blame: list = field(default_factory=list)        
-    facts: list = field(default_factory=list)        
+    issues: list = field(default_factory=list)
+    blame: list = field(default_factory=list)
+    facts: list = field(default_factory=list)
     fact_results: list = field(default_factory=list) 
-    fact_lines: list = field(default_factory=list)   
+    fact_lines: list = field(default_factory=list)
     realizations: list = field(default_factory=list)  
-    samples: list = field(default_factory=list)       
-    free_ids: set = field(default_factory=set)        
-    choices: object = None                            
+    samples: list = field(default_factory=list)
+    free_ids: set = field(default_factory=set)
+    choices: object = None
     attempts: int = 0
-    fail_stage: int | None = None     
-    scale: float = 1.0                
-    offsets: dict = field(default_factory=dict)      
-    analysis: object = None           
-    shadows: int = 0                  
-    eliminated: int = 0               
-    lifted: int = 0                   
-    disc_tries: int = 0               
-    discovered: int = 0               
-    implied: list = field(default_factory=list)       
-
+    fail_stage: int | None = None
+    scale: float = 1.0
+    offsets: dict = field(default_factory=dict)
+    analysis: object = None
+    shadows: int = 0
+    eliminated: int = 0
+    lifted: int = 0
+    disc_tries: int = 0
+    discovered: int = 0
+    implied: list = field(default_factory=list)
+    pool: list = field(default_factory=list)
+    paths: object = None
 
 
 def _offs(e, out):
@@ -378,7 +379,7 @@ def scale_free(lits):
     parsed = {}
     for i, l, st in absl:
         if not (isinstance(l, LEq) and l.pos and not l.cosform):
-            return lits, None                       
+            return lits, None
         for var, const in ((l.a, l.b), (l.b, l.a)):
             cv = _cval(const)
             if cv is not None and _has_var(var):
@@ -409,7 +410,6 @@ def scale_free(lits):
         else:
             new.append((l, st))
     return new, (var1, c1, back)
-
 
 
 class Ctx:
@@ -483,7 +483,7 @@ class Ctx:
                 continue
             for mine, other in ((it[1], it[2]), (it[2], it[1])):
                 if mine[0] == "d":
-                    for a, b in ((mine[1], mine[2]), (mine[2], mine[1])):      
+                    for a, b in ((mine[1], mine[2]), (mine[2], mine[1])):
                         self.s_hint.setdefault(a, []).append(("d", b, other, st))
                 elif mine[0] == "r":
                     self.s_hint.setdefault(mine[1], []).append(("r", None, other, st))
@@ -559,8 +559,6 @@ class Ctx:
             if i < n0 or i >= nk:
                 continue
             if not (rng.random() < 0.25 and n0 > 0) and self._seed(o, x, placed, k, cen, spread):
-                
-                
                 eps = 0.02 * spread
                 if o.kind == "point":
                     x[i:i + 2] += rng.normal(0, eps, 2)
@@ -638,7 +636,7 @@ class Ctx:
                     if cand:
                         x[i:i + 2] = self._pick(cand, x, placed, o)
                         return True
-                return False                    
+                return False
             hc = [(q, v) for q, v in hints if q is not None]
             if hc:
                 q, v = hc[rng.integers(len(hc))]
@@ -959,7 +957,7 @@ class System:
     def _eq(self, x, jac):
         n = self.n
         rs = []
-        J = np.zeros((self._m_eq, n)) if jac else None       
+        J = np.zeros((self._m_eq, n)) if jac else None
         o = 0
         P, C = self.g0
         if len(P):
@@ -1037,7 +1035,7 @@ class System:
         n = self.n
         r, J = self._eq(x, jac)
         pc = self._pin_cache.get(scale_pin)
-        if pc is None:                       
+        if pc is None:
             pr = [(i, v) for i, v, sc in self.pins if scale_pin or not sc]
             if pr:
                 idx = np.array([i for i, _ in pr]); val = np.array([v for _, v in pr])
@@ -1116,7 +1114,7 @@ class System:
 
     def _hinges(self, x, delta, jac, hidden_only=False):
         n = self.n
-        blocks = []                                   
+        blocks = []
 
         def prep(kind, A, B, D):
             d = np.linalg.norm(D, axis=1)
@@ -1174,7 +1172,7 @@ def lm(ev, x0, free, iters=100, stall_limit=6, blow=None):
     r, _ = ev(x, False)
     c = float(r @ r)
     lam, stall, hist = 1e-3, 0, [c]
-    carry = None                          
+    carry = None
     for _ in range(iters):
         if c < 1e-28 or len(r) == 0:
             break
@@ -1188,7 +1186,7 @@ def lm(ev, x0, free, iters=100, stall_limit=6, blow=None):
         for _k in range(12):
             try:
                 Hd = H.copy()
-                Hd.reshape(-1)[::nd + 1] += lam * dg          
+                Hd.reshape(-1)[::nd + 1] += lam * dg
                 dx = np.linalg.solve(Hd, -g)
             except np.linalg.LinAlgError:
                 lam *= 10
@@ -1212,10 +1210,10 @@ def lm(ev, x0, free, iters=100, stall_limit=6, blow=None):
         if stall >= stall_limit:
             break
         if blow is not None and c > 1e-24 and float(np.max(np.abs(x))) > blow:
-            break                         
+            break
         hist.append(c)
         if len(hist) > 25 and c > 0.6 * hist[-26] and c > 1e-16 and stall_limit <= 6:
-            break                         
+            break
     return x, c
 
 
@@ -1280,7 +1278,7 @@ def _issues(ctx, sys_, x, eps_rel=COINCIDE):
         rows = _rows(it, x)
         if all(abs(r) < max(eps, 1e-9) for r, _ in rows):
             out.append(f"the construction forces `{show_lit(_flip(l))}`, contradicting the stated `{show_lit(l)}`")
-    for ea, eb, strict, l in sys_.ineq:                      
+    for ea, eb, strict, l in sys_.ineq:
         if strict:
             va, vb = _ev(ea, x), _ev(eb, x)
             if va - vb > -1e-6 * max(1.0, abs(va), abs(vb)):
@@ -1370,10 +1368,10 @@ def _try(ctx, k, x_prev, tier, jit=0.0):
     x = ctx.extend(x_prev, nk, k)
     n0 = len(x_prev)
     if ctx.absolute and ctx.first_abs is not None and k >= ctx.first_abs:
-        x = _prescale(ctx, s, x, spin)            
-    if n0 and delta > 0:                       
+        x = _prescale(ctx, s, x, spin)
+    if n0 and delta > 0:
         delta = min(delta, 0.1 * ctx.min_sep(x_prev))
-    dh = 0.02 if delta <= 0 else 0.0           
+    dh = 0.02 if delta <= 0 else 0.0
     ev = lambda z, j, d=delta, sp=spin: s.ev(z, j, d, sp, dh)
     allv = np.arange(nk)
     done = False
@@ -1385,20 +1383,20 @@ def _try(ctx, k, x_prev, tier, jit=0.0):
     polish = delta > 0 or dh > 0
     if not done:
         x, c = lm(ev, x, allv, 120, blow=blow)
-    ev0 = lambda z, j, sp=spin: s.ev(z, j, 0.0, sp, HIDDEN_GAP)   
+    ev0 = lambda z, j, sp=spin: s.ev(z, j, 0.0, sp, HIDDEN_GAP)
     if polish:
         x, c = lm(ev0, x, allv, 60)
     m = s.eq_max(x, spin)
-    if 1e-6 <= m < 1e-3:                           
+    if 1e-6 <= m < 1e-3:
         x2 = _newton(s, x, spin, 40)
         if s.eq_max(x2, spin) < m and (not s.ineq or float(np.max(s._ineq(x2, 0.0, False)[0], initial=0.0)) <= 1e-9):
             x = x2
     if ctx.absolute and (ctx.first_abs is None or k < ctx.first_abs):
-        x = _normalize(ctx, x)                    
+        x = _normalize(ctx, x)
     return x, s.eq_max(x, spin), spin
 
 
-FOLLOW_STEPS = 40         
+FOLLOW_STEPS = 40
 
 
 def _follow(ctx, k, x_prev, tier):
@@ -1441,9 +1439,9 @@ def _follow(ctx, k, x_prev, tier):
 
 STRETCH = 150.0
 HIDDEN_GAP = 0.02
-PROG_MIN = 12            
-RESTARTS = 2             
-BLOW = 40.0               
+PROG_MIN = 12
+RESTARTS = 2
+BLOW = 40.0
 
 
 def _stretched(ctx, x):
@@ -1457,19 +1455,19 @@ def _stretched(ctx, x):
     return math.isfinite(sep) and ext > STRETCH * max(sep, 1e-12)
 
 
-IMPLIED_TOL = 1e-8        
+IMPLIED_TOL = 1e-8
 
 
 @dataclass
 class Implied:
     stage: int
-    lits: list                
-    n: int                    
-    residual: float           
-    kind: str = "eq"          
+    lits: list
+    n: int  
+    residual: float
+    kind: str = "eq"
                               
-    probed: int = 0           
-    full: bool = True         
+    probed: int = 0
+    full: bool = True
 
 
 def _lit_objs(l):
@@ -1529,8 +1527,8 @@ def _tautology(l):
     return isinstance(l, (LEq, LLt)) and _canon(l.a) == _canon(l.b)
 
 
-IMPLIED_PROBE_BUDGET = 16     
-IMPLIED_PROBE_MEMBERS = 3     
+IMPLIED_PROBE_BUDGET = 16
+IMPLIED_PROBE_MEMBERS = 3
 
 
 def _probe_reverse(ctx, k, pool, lit, seed):
@@ -1557,9 +1555,9 @@ def _implied(ctx, k, pool, back, seed=0):
     for g in groups.values():
         objs = [o for it, l in g for o in _lit_objs(l)]
         if not objs or any(born[o.id] >= k for o in objs):
-            continue                                   
+            continue
         if all(_trivial(l) or _tautology(l) for it, l in g):
-            continue                                   
+            continue
         worst = 0.0
         for x in pool:
             for it, _ in g:
@@ -1597,7 +1595,7 @@ def _stage_solve(ctx, k, pool, budget, want=WANT):
     return new, issues, best, tries
 
 
-REGROW_TRIES = 4          
+REGROW_TRIES = 4
 
 
 def _regrow(ctx, k, new, want):
@@ -1645,12 +1643,12 @@ def _stage_core(ctx, k, pool, budget, want=WANT):
         members = sorted(members, key=gap)
     M = len(members)
     quota = max(1, -(-want // M))
-    per = max(8, budget // M)                       
+    per = max(8, budget // M)
     tries = dups = idle_members = 0
     poor = []
 
     same = _same_cfg if k >= ctx.last_stage else _same_fig
-    margin_ok = False                               
+    margin_ok = False
     for j, xm in enumerate(members):
         got = consec = r = drun = 0
         while got < quota and r < per:
@@ -1658,29 +1656,29 @@ def _stage_core(ctx, k, pool, budget, want=WANT):
             tier = TIERS[(r + j) % len(TIERS)]
             r0, r = r, r + 1
             if tier[0] == 0.0 and (margin_ok or got):
-                continue                            
+                continue
             
             jit = 0.0 if (len(xm) < s.n or r0 < 2) else (0.05, 0.15, 0.4)[(r0 - 2) % 3]
             if len(xm) == s.n and r0 == 1:
-                x, m, sp = _follow(ctx, k, xm, tier)     
+                x, m, sp = _follow(ctx, k, xm, tier)
             else:
                 x, m, sp = _try(ctx, k, xm, tier, jit)
             tries += 1
             if m < 1e-6:
                 iss, und = _verify(ctx, s, x, sp)
                 if und:
-                    consec += 1                     
+                    consec += 1
                 elif iss:
                     issues = issues or iss
                     consec += 1
                 elif any(same(ctx, x, y) for y in new):
-                    dups += 1                       
+                    dups += 1
                     consec += 1
                     drun += 1
                     if dups >= 8 and not got and idle_members >= 2:
                         return new + _fill(ctx, new, poor, want, same), issues, best, tries
                     if got and drun >= 2:
-                        break                       
+                        break
                 elif _stretched(ctx, x) and (len(poor) < want):
                     if not any(same(ctx, x, y) for y in poor):
                         poor.append(x)
@@ -1702,7 +1700,7 @@ def _stage_core(ctx, k, pool, budget, want=WANT):
         if not got:
             idle_members += 1
             if idle_members >= 6 and not new and not issues and not poor:
-                break                               
+                break
     if len(new) < want:
         new = new + _fill(ctx, new, poor, want, same)
     return new, issues, best, tries
@@ -1771,7 +1769,7 @@ def _verify(ctx, s, x, spin):
         return iss, und
     if not cert:
         return [], ["uncertified"]
-    if _closest(s, x) < 1e-3 * _scale(ctx, x):         
+    if _closest(s, x) < 1e-3 * _scale(ctx, x):
         x2 = _newton(s, x, spin)
         if s.eq_max(x2, spin) < TOL:
             iss, und = _issues(ctx, s, x2)
@@ -1795,7 +1793,7 @@ class _Lift:
         lits = [(l, 0) for c in sh.clauses for l in c.alts[0]]
         self.ctx = Ctx(objs, [0] * len(objs), lits, seed, None, unit=ctx.L0)
         self.s = self.ctx.system(0)
-        self.s.pins = []                                   
+        self.s.pins = []
         self.n0 = sum(SIZE[o.kind] for o in self.iface)
         self.label = sh.label
 
@@ -1829,7 +1827,7 @@ def _lift_pool(ctx, lits, pool, shadows, seed, deadline):
     full = Ctx(objs, ostage, full_lits, seed + 17, deadline, unit=ctx.L0)
     plans = [_Lift(ctx, sh, seed + 101 * i) for i, sh in enumerate(shadows)]
     sf = full.system(last)
-    pins, sf.pins = sf.pins, []              
+    pins, sf.pins = sf.pins, []
     out = []
     for x in pool:
         parts = []
@@ -1884,7 +1882,7 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
             res.implied += _implied(ctx, k, pool, back, seed)
             new, issues, best, tries = _stage_solve(ctx, k, pool, attempts, want) if pool else _global(ctx, k, attempts, want)
             total += tries
-            if not new and pool:                      
+            if not new and pool:
                 new, issues2, best2, tries = _global(ctx, k, max(8, attempts // 2), want)
                 total += tries
                 issues = issues or issues2
@@ -1924,7 +1922,7 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
             extra, dtries = [], 0
         res.disc_tries, res.discovered = dtries, len(extra)
         pool = pool + extra
-    if shadows:                       
+    if shadows:
         pos = [l for l in pos if l.src is None] + [l for sh in shadows for c in sh.clauses for l in c.alts[0] if l.pos]
         full = _lift_pool(ctx, lits, pool, shadows, seed, deadline)
         res.shadows, res.eliminated = len(shadows), sum(len(sh.objs) for sh in shadows)
@@ -1941,7 +1939,7 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
     res.dof, res.dof_total = _dof(ctx, s, x0)
     res.analysis = (ctx, s, x0)
     res.free_ids = _free_objects(ctx, s, x0)
-    if discover and choices and len(pool) >= 2:              
+    if discover and choices and len(pool) >= 2:
         from .discover import OrderDiscovery
         od = OrderDiscovery(ctx, s, pool, res.free_ids)
         try:
@@ -1951,27 +1949,30 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
         res.disc_tries += od.runs
         res.discovered += len(more)
         pool = pool + more
-    if sf:                                                   
+    if sf:
         c1e = _comp(sf[0], ctx.off, 1.0)
         sols = []
         for x in pool:
             f = _ev(c1e, x)
             sols.append(_similar(ctx, x, sf[1] / f) if f > 1e-12 else np.array(x, float))
     else:
-        sols = [_unscale(ctx, x) for x in pool]              
+        sols = [_unscale(ctx, x) for x in pool]
     res.samples = sols
-    vis = []                                                 
+    res.pool = list(pool)
+    vis = []
     for x in sols:
         if not any(_same_visible(ctx.objs, ctx.off, x, y) for y in vis):
             vis.append(x)
     res.nsol, res.realizations = len(vis), vis
-    res.fact_results = analyze_facts(ctx.objs, ctx.off, sols, pos)
+    fsets = []
+    res.fact_results = analyze_facts(ctx.objs, ctx.off, sols, pos, per_sample=fsets)
     res.facts = [fr.render(ctx.byid) for fr in res.fact_results]
     res.fact_lines = compact_lines(res.fact_results, ctx.byid)
     if choices and len(sols) >= 2:
         from .choices import analyze_choices
         res.choices = analyze_choices(ctx.objs, ctx.off, sols, pos, res.free_ids,
-                                      separable=(sep := _Separator(ctx, s, pool)), determined=sep.determined)
+                                      separable=(sep := _Separator(ctx, s, pool)), determined=sep.determined,
+                                      fact_sets=fsets)
     return res
 
 
@@ -2097,9 +2098,9 @@ def _mirror(objs, off, x):
     for o in objs:
         i = off[o.id]
         if o.kind == "line":
-            y[i] = -x[i]                                     
+            y[i] = -x[i]
         else:
-            y[i + 1] = -x[i + 1]                             
+            y[i + 1] = -x[i + 1]
     return y
 
 
@@ -2125,7 +2126,7 @@ class _Separator:
     BUDGET = 400
     STARTS = 1
     ITERS = 60
-    SAMPLES = 3                 
+    SAMPLES = 3
 
     def __init__(self, ctx, s, pool, spin=True):
         self.ctx, self.s, self.pool, self.spin = ctx, s, pool, spin
@@ -2144,11 +2145,11 @@ class _Separator:
                 _, sv, Vt = np.linalg.svd(J)
                 tol = 1e-7 * max(sv[0], 1e-12) if len(sv) else 0.0
                 rank = int((sv > tol).sum())
-                N = Vt[rank:].T                                   
+                N = Vt[rank:].T
                 if N.shape[1] and vis.any():
                     _, sv2, Vt2 = np.linalg.svd(N[vis], full_matrices=True)
                     r2 = int((sv2 > 1e-7).sum())
-                    T0 = N @ Vt2[r2:].T                           
+                    T0 = N @ Vt2[r2:].T
                     bad |= np.abs(T0).max(axis=1) > 1e-6 if T0.shape[1] else False
                 elif N.shape[1]:
                     bad |= np.abs(N).max(axis=1) > 1e-6

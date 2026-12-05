@@ -124,3 +124,4 @@ file	expected	category
 142_implied_absolute_length.gmt	VALID	case-study
 143_implied_wrong_value_is_refuted.gmt	E301	case-study
 166_assert_one_line_hypothesis.gmt	VALID	assertions
+167_cyclic_order_four_points.gmt	VALID	configuration-types

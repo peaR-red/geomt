@@ -10,7 +10,7 @@ from .ir import show_lit, LEq
 from .realize import solve_branch
 
 MAX_BRANCHES = 32
-CORE_CHECKS = 36           
+CORE_CHECKS = 36
 CORE_SECONDS = 20.0
 
 
@@ -20,12 +20,12 @@ class Validation:
     program: Program
     diags: Diagnostics
     sources: dict
-    branches: list = field(default_factory=list)      
+    branches: list = field(default_factory=list)
     realized: bool = False
     method_checks: list = field(default_factory=list)  
-    summaries: bool = True                             
-    assertions: list = field(default_factory=list)     
-    implied: list = field(default_factory=list)        
+    summaries: bool = True
+    assertions: list = field(default_factory=list)
+    implied: list = field(default_factory=list)
 
     @property
     def valid(self):
@@ -57,9 +57,14 @@ def _sort_diags(diags, main):
 
 
 def validate(path, search_paths=(), seed=0, attempts=48, samples=12, choices=True, time_limit=300.0,
-             summaries=True, discover=True) -> Validation:
+             summaries=True, discover=True, paths=False) -> Validation:
     deadline = time.monotonic() + time_limit if time_limit else None
     val = _validate(path, search_paths, seed, attempts, samples, choices, deadline, summaries, discover=discover)
+    if paths:
+        from .paths import analyze_paths
+        for _, res, _ in val.branches:
+            if res.status == "ok":
+                res.paths = analyze_paths(res)
     _sort_diags(val.diags, path)
     return val
 
@@ -199,19 +204,21 @@ def _validate(path, search_paths, seed, attempts, samples, choices, deadline, su
         return _validate(path, search_paths, seed, attempts, samples, choices, deadline, False, True, discover)
     val.realized = True
 
-    from .methodcheck import check_methods          
+    from .methodcheck import check_methods
     val.method_checks = check_methods(program, diags, seed, attempts, deadline)
-    if diags.errors:                                
+    if diags.errors:
         return val
 
-    for desc, res, _ in val.branches:                      
+    for desc, res, _ in val.branches:
         ch = res.choices
         if res.status == "ok" and ch and ch.explained and ch.n_types > 1:
             exp = ch.merged or ch.explained
             prefix = "" if len(val.branches) == 1 else f"branch [{desc}]: "
             notes = [f"{e.text}: {e.support} of {e.total} sampled realizations"
                      + (" (decided by the configuration type)" if e.type_determined else "") for e in exp[:4]]
-            notes.append("points forced onto a line can occur in different orders; GeoMT lines have no direction")
+            notes.append("points forced onto a line can occur in different orders; GeoMT lines have no direction"
+                         + ("; points forced onto a circle can occur in different cyclic orders"
+                            if any(l.kind == "circle" and not l.forced for l in ch.lines) else ""))
             notes.append("to select one case, state it: `X.between(P,Q)` or `X.beyond(P,Q)` from the `basic` module, "
                          "or an inequality such as `dist(P,X) < dist(P,Q)`; the report has the full case table")
             diags.info("I310", prefix + f"the construction has {ch.n_types} configuration types and "
@@ -353,12 +360,12 @@ def _scratch_coincidence(diags, res, prefix):
     if not vis or not hid:
         return
     X = np.array(res.samples)
-    V = np.stack([X[:, ctx.off[o.id]:ctx.off[o.id] + 2] for o in vis], 1)          
+    V = np.stack([X[:, ctx.off[o.id]:ctx.off[o.id] + 2] for o in vis], 1)
     ext = np.maximum(1e-9, np.abs(V - V.mean(axis=1, keepdims=True)).max(axis=(1, 2)))
     seen = set()
     for h in hid:
         H = X[:, ctx.off[h.id]:ctx.off[h.id] + 2]
-        close = np.abs(V - H[:, None, :]).max(axis=2) < 1e-7 * ext[:, None]        
+        close = np.abs(V - H[:, None, :]).max(axis=2) < 1e-7 * ext[:, None]
         for j in np.nonzero(close.any(axis=0))[0]:
             key = (h.owner or h.name.split("._")[0], vis[j].name)
             if key in seen:

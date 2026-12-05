@@ -7,16 +7,42 @@ from . import realize as R
 from .realize import SIZE
 
 DEBUG = False
-DISC_FLIPS = 8               
-DISC_KEEP = 10               
-DISC_PER_STAGE = 4           
+DISC_FLIPS = 8
+DISC_KEEP = 10
+DISC_PER_STAGE = 4
 
 
 def _vis_points(ctx, n):
     return [o for o in ctx.objs if o.kind == "point" and not o.hidden and ctx.off[o.id] + 2 <= n]
 
 
+_TRIPLES = {}
+TRIPLE_CACHE_MAX = 140
+
+
+def _triples(n):
+    t = _TRIPLES.get(n)
+    if t is None:
+        t = np.fromiter(itertools.chain.from_iterable(itertools.combinations(range(n), 3)), np.intp).reshape(-1, 3)
+        if n <= TRIPLE_CACHE_MAX:
+            _TRIPLES[n] = t
+    return t
+
+
 def signature(ctx, x, pts=None):
+    pts = pts if pts is not None else _vis_points(ctx, len(x))
+    if len(pts) < 3:
+        return b""
+    idx = np.fromiter((ctx.off[o.id] for o in pts), np.intp, len(pts))
+    P = np.stack([x[idx], x[idx + 1]], 1)
+    ext = max(1e-9, float(np.abs(P - P.mean(axis=0)).max()))
+    i, j, k = _triples(len(P)).T
+    c = (P[j, 0] - P[i, 0]) * (P[k, 1] - P[i, 1]) - (P[j, 1] - P[i, 1]) * (P[k, 0] - P[i, 0])
+    th = 1e-7 * ext * ext
+    return np.where(c > th, 1, np.where(c < -th, 2, 0)).astype(np.uint8).tobytes()
+
+
+def signature_py(ctx, x, pts=None):
     pts = pts if pts is not None else _vis_points(ctx, len(x))
     if len(pts) < 3:
         return b""
@@ -54,7 +80,7 @@ def _flips(ctx, j, pool_j, rng, born_only=True):
     born = [o for o in pts if ctx.ostage[ctx.objs.index(o)] == j]
     movers = born if born_only else pts
     if not movers:
-        return []                                       
+        return []
     seen = {_canon(signature(ctx, x, pts)) for x in pool_j}
     found = []
     for att in range(DISC_FLIPS):
@@ -100,7 +126,7 @@ def discover(ctx, stages, stage_pools, final, rng, attempts=24, keep=DISC_KEEP, 
     carried, made = [], 0
     budget = budget if budget is not None else 10 ** 9
     for idx, k in enumerate(stages):
-        if carried:                                        
+        if carried:
             carried, _, _, tr = R._stage_solve(ctx, k, carried, max(attempts, 24), max(len(carried), 1))
             made += tr
         pool_k = stage_pools.get(k)
@@ -124,11 +150,11 @@ def discover(ctx, stages, stage_pools, final, rng, attempts=24, keep=DISC_KEEP, 
     return out, made
 
 
-ORD_RUNS = 40              
+ORD_RUNS = 40
 ORD_ITERS = 80
-ORD_MU = 0.02              
-ORD_EXTRA = 12             
-ORD_STALL = 20             
+ORD_MU = 0.02
+ORD_EXTRA = 12
+ORD_STALL = 20
 ORD_JIT = (0.0, 0.15, 0.4)  
 
 
@@ -161,7 +187,7 @@ class OrderDiscovery:
         self.ctx, self.s, self.pool, self.free_ids, self.spin = ctx, s, pool, free_ids, spin
         self.budget = runs if runs is not None else max(6, min(ORD_RUNS, int(6000 / max(s.n, 1))))
         self.runs = 0
-        self.found = []                                       
+        self.found = []
 
     def _attempt(self, x, order):
         ctx, s, spin = self.ctx, self.s, self.spin
@@ -184,7 +210,7 @@ class OrderDiscovery:
             z, c = R.lm(ev, z, np.arange(n), ORD_ITERS)
             if c > 1e-10:
                 continue
-            ev0 = lambda w, j: s.ev(w, j, 0.0, spin, R.HIDDEN_GAP)       
+            ev0 = lambda w, j: s.ev(w, j, 0.0, spin, R.HIDDEN_GAP)
             z, c = R.lm(ev0, z, np.arange(n), 60)
             if s.eq_max(z, spin) >= 1e-9:
                 continue
@@ -216,7 +242,7 @@ class OrderDiscovery:
 
         def targets(sg):
             return [(li, alt) for li in rank for alt in lines[li].alternatives(sg[li])]
-        todo = [targets(sg) for _, sg in queue]                  
+        todo = [targets(sg) for _, sg in queue]
         tried, new, last, turn = set(), [], 0, 0
         while len(new) < ORD_EXTRA and self.runs < min(self.budget, last + ORD_STALL):
             live = [k for k, t in enumerate(todo) if t]

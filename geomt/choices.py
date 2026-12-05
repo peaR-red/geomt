@@ -3,6 +3,8 @@ import itertools, math
 from collections import Counter
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from . import facts as F
 
 MAX_SETS = 40
@@ -14,6 +16,7 @@ class LineOrder:
     names: list                 
     patterns: list              
     forced: bool                
+    kind: str = "line"
 
 
 @dataclass
@@ -168,16 +171,135 @@ def find_lines(objs, off, samples, free_ids, separable=None, determined=None):
     return out, byid, (lambda ids, x: _order(ids, byid, off, x, _extent(allpts, off, x)))
 
 
-def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determined=None):
+MAX_CYCLE_POINTS = 100
+CYC_CHUNK = 4000
+
+
+def _circ_of(P, a, b, c):
+    ax, ay, bx, by, cx, cy = P[a, 0], P[a, 1], P[b, 0], P[b, 1], P[c, 0], P[c, 1]
+    d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    a2, b2, c2 = ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d
+        uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d
+    return ux, uy, np.hypot(ax - ux, ay - uy), d
+
+
+def _concyclic_sets(pts, off, samples, scales):
+    n = len(pts)
+    if n < 4 or n > MAX_CYCLE_POINTS or not samples:
+        return []
+    Ps = [np.array([[x[off[o.id]], x[off[o.id] + 1]] for o in pts]) for x in samples]
+    T = np.fromiter(itertools.chain.from_iterable(itertools.combinations(range(n), 3)), np.intp).reshape(-1, 3)
+    found = set()
+    for lo in range(0, len(T), CYC_CHUNK):
+        t = T[lo:lo + CYC_CHUNK]
+        rows, mask = np.arange(len(t)), None
+        for P, sc in zip(Ps, scales):
+            tt = t[rows]
+            ux, uy, R, d = _circ_of(P, tt[:, 0], tt[:, 1], tt[:, 2])
+            ok = np.isfinite(R) & (np.abs(d) > 1e-9 * sc * sc)
+            D = np.hypot(P[None, :, 0] - ux[:, None], P[None, :, 1] - uy[:, None])
+            with np.errstate(invalid="ignore"):
+                m = ok[:, None] & (np.abs(D - R[:, None]) <= 1e-6 * sc)
+            mask = m if mask is None else (mask & m)
+            keep = np.nonzero(mask.sum(1) >= 4)[0]
+            rows, mask = rows[keep], mask[keep]
+            if not len(rows):
+                break
+        for r in range(len(rows)):
+            found.add(frozenset(np.nonzero(mask[r])[0].tolist()))
+    sets = [frozenset(pts[i].id for i in s) for s in found]
+    sets = [s for s in sets if not any(s < t for t in sets)]
+    sets.sort(key=lambda s: (-len(s), sorted(s)))
+    return sets
+
+
+def _cyc_order(ids, byid, off, x, sc):
+    pts = [byid[i] for i in ids]
+    P = np.array([[x[off[o.id]], x[off[o.id] + 1]] for o in pts])
+    d2 = ((P[:, None, :] - P[None, :, :]) ** 2).sum(-1)
+    i, j = np.unravel_index(int(np.argmax(d2)), d2.shape)
+    ab = P[j] - P[i]
+    area = np.abs(ab[0] * (P[:, 1] - P[i, 1]) - ab[1] * (P[:, 0] - P[i, 0]))
+    k = int(np.argmax(area))
+    ux, uy, R, d = _circ_of(P, np.array([i]), np.array([j]), np.array([k]))
+    if not np.isfinite(R[0]) or abs(d[0]) < 1e-12 * sc * sc:
+        return None
+    th = np.arctan2(P[:, 1] - uy[0], P[:, 0] - ux[0])
+    o = np.argsort(th)
+    gaps = np.diff(np.concatenate([th[o], [th[o][0] + 2 * math.pi]]))
+    if float(gaps.min()) * R[0] < 1e-7 * sc:
+        return None
+    seq = [pts[t].id for t in o]
+    m = seq.index(min(seq))
+    seq = seq[m:] + seq[:m]
+    if len(seq) > 2 and seq[1] > seq[-1]:
+        seq = [seq[0]] + seq[1:][::-1]
+    return tuple(seq)
+
+
+def _prune_hidden_cyclic(S, byid, separable):
+    drop = {h for h in S if byid[h].hidden and any(q != h and not separable(byid[h], byid[q]) for q in S)}
+    return frozenset(S) - drop
+
+
+@dataclass
+class CycleSet:
+    ids: tuple
+    orders: list
+
+    def alternatives(self, order):
+        out, n = set(), len(order)
+        for k in range(n):
+            o = list(order)
+            o[k], o[(k + 1) % n] = o[(k + 1) % n], o[k]
+            m = o.index(min(o))
+            o = o[m:] + o[:m]
+            if o[1] > o[-1]:
+                o = [o[0]] + o[1:][::-1]
+            out.add(tuple(o))
+        out.discard(tuple(order))
+        return sorted(out)
+
+
+def find_cycles(objs, off, samples, free_ids, separable=None, determined=None):
+    byid = {o.id: o for o in objs}
+    pts = [o for o in objs if o.kind == "point" and (not o.hidden or (o.id not in free_ids and (determined is None or determined(o))))]
+    allpts = [o for o in objs if o.kind == "point"]
+    scales = [_extent(allpts, off, x) for x in samples]
+    out, done = [], set()
+    for S in _concyclic_sets(pts, off, samples, scales)[:MAX_SETS]:
+        orders = [_cyc_order(sorted(S), byid, off, x, sc) for x, sc in zip(samples, scales)]
+        if any(o is None for o in orders):
+            continue
+        if separable is not None and len(set(orders)) > 1:
+            S2 = _prune_hidden_cyclic(S, byid, separable)
+            if S2 != frozenset(S):
+                if len(S2) < 4:
+                    continue
+                S = S2
+                orders = [_cyc_order(sorted(S), byid, off, x, sc) for x, sc in zip(samples, scales)]
+                if any(o is None for o in orders):
+                    continue
+        if frozenset(S) in done:
+            continue
+        done.add(frozenset(S))
+        out.append(CycleSet(tuple(sorted(S)), orders))
+    return out, byid
+
+
+def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determined=None, fact_sets=None):
     m = len(samples)
     if m < 2:
         return None
     lines_found, byid, _ = find_lines(objs, off, samples, free_ids, separable, determined)
+    cycles_found = find_cycles(objs, off, samples, free_ids, separable, determined)[0]
     name = lambda i: byid[i].name
 
     lines, varying_cells, atoms = [], [], []       
     per_line = []                                  
-    for ls in lines_found:
+    for ls, kind in [(l, "line") for l in lines_found] + [(c, "circle") for c in cycles_found]:
         S, orders = ls.ids, ls.orders
         three = len(S) == 3
         pat = (lambda o: o[1]) if three else (lambda o: o)
@@ -188,11 +310,15 @@ def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determine
                 sentence[pat(o)] = f"{name(o[1])} lies between {name(a)} and {name(b)}"
                 cell[pat(o)] = f"{name(o[1])} in the middle"
             else:
-                sentence[pat(o)] = cell[pat(o)] = " < ".join(name(i) for i in o) if not three else ""
-                sentence[pat(o)] = "order " + sentence[pat(o)]
+                if kind == "circle":
+                    cell[pat(o)] = " ".join(name(i) for i in o)
+                    sentence[pat(o)] = "cyclic order " + ", ".join(name(i) for i in o)
+                else:
+                    sentence[pat(o)] = cell[pat(o)] = " < ".join(name(i) for i in o) if not three else ""
+                    sentence[pat(o)] = "order " + sentence[pat(o)]
         cnt = Counter(pat(o) for o in orders)
         lines.append(LineOrder([name(i) for i in sorted(S)], [(sentence[k], c) for k, c in cnt.most_common()],
-                               len(cnt) == 1))
+                               len(cnt) == 1, kind))
         if len(cnt) > 1:
             per_line.append([pat(o) for o in orders])
             varying_cells.append(cell)
@@ -207,7 +333,8 @@ def analyze_choices(objs, off, samples, pos, free_ids, separable=None, determine
     
     explained, merged, rows, row_groups = [], [], [], []
     if per_line:
-        fact_sets = F.sample_fact_sets(objs, off, samples, pos)
+        if fact_sets is None or len(fact_sets) != m:
+            fact_sets = F.sample_fact_sets(objs, off, samples, pos)
         keys = Counter(k for fs in fact_sets for k in fs)
         partial = []
         for key, c in sorted(keys.items(), key=lambda kv: F.Fact(*kv[0]).text(byid)):

@@ -1,0 +1,5 @@
+// expect: VALID
+// why: Four free points on a circle can appear in three cyclic orders that no continuous deformation connects; equal inscribed angles depend on which one.
+point: O, A, B, C, D
+circle: .rad(O, A) -> c
+c.points(B, C, D)

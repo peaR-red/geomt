@@ -17,7 +17,7 @@ def render_diag(d, sources):
             txt, gut = lines[sp.line - 1], str(sp.line)
             out.append(f"{gut:>5} | {txt}")
             width = max(1, (sp.end - sp.col) if sp.end > sp.col else 1)
-            if sp.multiline:                                      
+            if sp.multiline:
                 width = max(1, len(txt.rstrip()) - sp.col + 1)
             out.append(f"{'':>5} | {' ' * (sp.col - 1)}{'^' * width}")
     out += [f"      = note: {n}" for n in d.notes]
@@ -162,6 +162,7 @@ def build_report(val, detail="normal", limit=None) -> str:
                 L.append(f"    discovery of rare configuration types: {r.disc_tries} flip/solver attempts, "
                          f"{r.discovered} extra sample(s) in chambers the random search had not reached")
             L += _choices_lines(r.choices, nl)
+            L += _paths_lines(r.paths, r.choices)
         elif r.status == "degenerate":
             shown, more = _cap(r.issues, ni)
             L += [f"    - {i}" for i in shown] + ([f"    {more}"] if more else [])
@@ -216,9 +217,13 @@ def _choices_lines(ch, nl=15):
         return []
     out = []
     shown = [l for l in ch.lines if not l.forced or any("." in n and "#" in n for n in l.names)]
-    if shown:
-        out.append("    order of points forced onto a common line (hidden method points included):")
-        head_lines, more = _cap(shown, nl)
+    for kind, head in (("line", "order of points forced onto a common line (hidden method points included):"),
+                       ("circle", "cyclic order of points forced onto a common circle (up to rotation and reflection):")):
+        sel = [l for l in shown if l.kind == kind]
+        if not sel:
+            continue
+        out.append("    " + head)
+        head_lines, more = _cap(sel, nl)
         for l in head_lines:
             out.append(f"      {{{', '.join(l.names)}}}: " + ("; ".join(f"{t} ({c}x)" for t, c in l.patterns)
                                                             + ("" if not l.forced else "   [same in every sample]")))
@@ -227,12 +232,14 @@ def _choices_lines(ch, nl=15):
     if ch.n_types > 1 and ch.types:
         var = ch.varying
         out.append(f"    configuration types: {ch.n_types} over {ch.n_samples} sampled realizations "
-                   "(no continuous deformation changes the order of points forced onto a line)")
-        exp = ch.merged or ch.explained                      
+                   "(no continuous deformation changes the order of points forced onto a line"
+                   + (" or the cyclic order of points forced onto a circle)" if any(v.kind == "circle" for v in var) else ")"))
+        exp = ch.merged or ch.explained
         head = ["#", "samples"] + [f"L{i + 1}" for i in range(len(var))] + [f"F{i + 1}" for i in range(len(exp))]
         rows = [[str(i + 1), str(t.count)] + t.cells + (t.mholds if ch.merged else t.holds) for i, t in enumerate(ch.types)]
         w = [max(len(h), *(len(r[k]) for r in rows)) for k, h in enumerate(head)]
-        out += [f"      L{i + 1} = order along {{{', '.join(v.names)}}}" for i, v in enumerate(var)]
+        out += [f"      L{i + 1} = " + ("cyclic order around" if v.kind == "circle" else "order along")
+                + f" {{{', '.join(v.names)}}}" for i, v in enumerate(var)]
         out += [f"      F{i + 1} = {e.text}" + ("" if e.type_determined else "   [not constant within a type]")
                 for i, e in enumerate(exp)]
         out.append("      " + "  ".join(h.ljust(w[k]) for k, h in enumerate(head)))
@@ -240,6 +247,29 @@ def _choices_lines(ch, nl=15):
         for e in exp:
             if e.conditions:
                 out.append(f"      {e.text}  <=>  " + "  and  ".join(e.conditions))
+    return out
+
+
+def _paths_lines(rep, ch):
+    if rep is None:
+        return []
+    out = ["    path tracking between the sampled realizations (numerical; `connected` is a certificate, `blocked` and "
+           "`stuck` only describe the path that was tried):"]
+    for t, n, joined, miss in rep.within:
+        if n > 1:
+            out.append(f"      type {t + 1}: {joined} of {n} samples joined to the first one by a path"
+                       + ("" if joined == n else "; the others were not reached (stuck or blocked): the search may have "
+                          "failed, or the type may hold a finer invariant"))
+    for a, b, r in rep.between:
+        if r.status == "connected":
+            out.append(f"      type {a + 1} -> type {b + 1}: CONNECTED by a path ({r.steps} steps): the invariants of "
+                       "the configuration types are contradicted; this is a bug, please report it")
+        elif r.status == "blocked":
+            out.append(f"      type {a + 1} -> type {b + 1}: blocked after {100 * r.progress:.0f}% of the way: "
+                       f"{r.wall[0]} and {r.wall[1]} come together")
+        else:
+            out.append(f"      type {a + 1} -> type {b + 1}: no path found ({100 * r.progress:.0f}% of the way, stuck)")
+    out.append(f"      {rep.tracked} path(s) tracked")
     return out
 
 

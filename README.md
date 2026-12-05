@@ -2,7 +2,7 @@
 
 **Geometry-based Multi-purpose Tool**: a small language and command-line tool for *synthetic* planar Euclidean geometry. You describe a construction in terms of points, lines and circles, and GeoMT checks that the figure can exist, finds out what else it forces, and tests claims about it.
 
-> **Status: alpha (v0.1.8).** The language is still moving, and the documentation of the DSL and CLI is deliberately sparse until v0.2. GeoMT's verdicts are **numerical evidence, not proofs** (see [Soundness](#soundness-what-valid-means)).
+> **Status: alpha (v0.1.9).** The language is still moving, and the documentation of the DSL and CLI is deliberately sparse until v0.2. GeoMT's verdicts are **numerical evidence, not proofs** (see [Soundness](#soundness-what-valid-means)).
 
 ```
 // examples/04_user_method.gmt (shortened)

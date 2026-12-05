@@ -4,11 +4,53 @@ One entry per version past v0.1.8 (from the initial Git commit), newest first. E
 
 ---
 
+## v0.1.9
+
+### Overview
+
+**Additions**
+
+- Cyclic order on circles as a second invariant of connected families. Points forced onto a common circle cannot pass through each other, so their cyclic order (up to rotation and reflection) never changes within a family.
+- Path tracking (`geomt/paths.py`, `geomt --paths`; `validate(..., paths=True)`). A predictor-corrector follower on the solutions tries to join the sampled realizations of one type, and the first samples of different types. Report section 7 gets a "path tracking" block when requested.
+
+**Changes**
+
+- `discover.signature`, the pairwise fact sets of a sample (`facts._sample_keys`) and the circle/line searches are numpy over all points/triples instead of Python loops.
+- `tools/corpus_snapshot.py --diff` also compares an md5 of the report (without the `Generated:` line and the absolute path); `--no-discovery`.
+
+### Files
+
+**Added** (3)
+
+| File | What |
+|---|---|
+| `geomt/paths.py` | `track`, `connect`, `analyze_paths`, `PathReport` |
+| `tests/test_v019.py` | 17 new tests |
+| `tests/corpus/regression/167_cyclic_order_four_points.gmt` | four free points on a circle |
+
+**Modified** (11)
+
+| File | Change |
+|---|---|
+| `geomt/choices.py` | `LineOrder.kind`, `find_cycles`, `CycleSet`, `analyze_choices` over lines and circles (`MAX_CYCLE_POINTS` = 100) |
+| `geomt/facts.py` | numpy fact keys, `per_sample`, intersection for forced facts |
+| `geomt/discover.py` | vectorized `signature` (`_triples` cache) |
+| `geomt/realize.py` | shared fact sets; `BranchResult.pool`, `.paths` |
+| `geomt/report.py` | line/circle blocks, circle legends, path block |
+| `geomt/validate.py` | `paths=` argument; `I310` note for circles |
+| `geomt/cli.py` | `--paths` |
+| `geomt/__init__.py` | version `0.1.9` |
+| `tools/corpus_snapshot.py` | report hash, `--no-discovery` |
+| `docs/FRAMEWORK.md`, `docs/ROADMAP.md` | sections 3.2e, 3.2f; the re-planned roadmap |
+| `README.md`, `tests/corpus/regression/MANIFEST.tsv` | status line; row 167 |
+
+---
+
 ## v0.1.8 (2)
 
 ### Overview
 
-**Modified**
+**Changes**
 
 - Method self-checks (`check_methods`) ask for 3 realizations instead of 12.
 

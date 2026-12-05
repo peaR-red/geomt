@@ -29,6 +29,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-choices", action="store_true", help="skip the configuration-type analysis")
     ap.add_argument("--no-discovery", action="store_true",
                     help="do not search for rare configuration types (flip moves from the sampled realizations)")
+    ap.add_argument("--paths", dest="track_paths", action="store_true",
+                    help="try to join the sampled realizations by numerical path tracking (connected families, walls)")
     ap.add_argument("--no-summaries", action="store_true",
                     help="search every scratch object of every method call (no certified method summaries)")
     ap.add_argument("-q", "--quiet", action="store_true", help="only print errors")
@@ -44,7 +46,7 @@ def main(argv=None) -> int:
         return 2
 
     val = validate(a.input, a.paths, a.seed, a.attempts, a.samples, not a.no_choices, a.time_limit,
-                   not a.no_summaries, not a.no_discovery)
+                   not a.no_summaries, not a.no_discovery, a.track_paths)
     for d in val.diags.items:
         if a.quiet and d.severity != "error":
             continue

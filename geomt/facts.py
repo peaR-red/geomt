@@ -3,8 +3,10 @@ from __future__ import annotations
 import functools
 import itertools
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+
+import numpy as np
 
 from .ir import LInc, LEq
 
@@ -170,7 +172,7 @@ def _group_equal(values, tol):
     return [[k for _, k in g] for g in groups if len(g) >= 2]
 
 
-def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
+def _sample_facts_py(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
     vis = [o for o in objs if not o.hidden]
     pts = [o for o in vis if o.kind == "point"]
     curves = [o for o in vis if o.kind in ("line", "circle")]
@@ -181,7 +183,6 @@ def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
     order_tol = ORDER_EPS * scale
     out = set()
 
-    
     for p in pts:
         for c in curves:
             key = (p.id, c.id)
@@ -230,7 +231,131 @@ def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
     return out
 
 
-def analyze_facts(objs, off, realizations, pos):
+_PAIRS = {}
+_TRIPLES = {}
+TABLE_CACHE_MAX = 140
+
+
+def _pairs(n):
+    t = _PAIRS.get(n)
+    if t is None:
+        t = np.triu_indices(n, 1)
+        if n <= TABLE_CACHE_MAX:
+            _PAIRS[n] = t
+    return t
+
+
+def _triples(n):
+    t = _TRIPLES.get(n)
+    if t is None:
+        t = np.fromiter(itertools.chain.from_iterable(itertools.combinations(range(n), 3)), np.intp).reshape(-1, 3).T.copy()
+        if n <= TABLE_CACHE_MAX:
+            _TRIPLES[n] = t
+    return t
+
+
+def _groups_fast(vals, tol):
+    vals = np.asarray(vals, float)
+    idx = np.nonzero(np.isfinite(vals))[0]
+    if len(idx) < 2:
+        return []
+    order = idx[np.argsort(vals[idx], kind="stable")]
+    sv = vals[order]
+    near = np.diff(sv) <= tol
+    cand = np.zeros(len(sv), bool)
+    cand[:-1] |= near
+    cand[1:] |= near
+    groups = []
+    for p in np.nonzero(cand)[0]:
+        v = sv[p]
+        if not groups or abs(v - groups[-1][0][0]) > tol:
+            groups.append([(v, int(order[p]))])
+        else:
+            groups[-1].append((v, int(order[p])))
+    return [[k for _, k in g] for g in groups if len(g) >= 2]
+
+
+def _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
+    return {Fact(*k) for k in _sample_keys(objs, off, x, declared_inc, declared_eqdist, declared_eqangle,
+                                           declared_lines)}
+
+
+def _pair_keys(kind, keys, declared):
+    keys = sorted(keys)
+    pairs = zip(itertools.repeat(kind), itertools.combinations(keys, 2))
+    return pairs if not declared else (f for f in pairs if f[1] not in declared)
+
+
+def _sample_keys(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
+    x = np.asarray(x, float)
+    vis = [o for o in objs if not o.hidden]
+    pts = [o for o in vis if o.kind == "point"]
+    curves = [o for o in vis if o.kind in ("line", "circle")]
+    n = len(pts)
+    ioff = np.fromiter((off[o.id] for o in pts), np.intp, n)
+    PX, PY = x[ioff], x[ioff + 1]
+    ids = [o.id for o in pts]
+    if n >= 2:
+        scale = max(1.0, float(np.hypot(PX[:, None] - PX[None, :], PY[:, None] - PY[None, :]).max()))
+    else:
+        scale = 1.0
+    tol = FACT_EPS * scale
+    col_tol = FACT_EPS * scale
+    angle_tol = ANGLE_EPS
+    order_tol = ORDER_EPS * scale
+    out = set()
+
+    for c in curves:
+        b = off[c.id]
+        if c.kind == "line":
+            v = np.abs(math.cos(x[b]) * PX + math.sin(x[b]) * PY - x[b + 1])
+        else:
+            v = np.abs(np.hypot(PX - x[b], PY - x[b + 1]) - math.exp(min(max(x[b + 2], -40.0), 40.0)))
+        for t in np.nonzero(v < tol)[0]:
+            key = (ids[t], c.id)
+            if key not in declared_inc:
+                out.add(("inc", key))
+
+    if n >= 3:
+        i, j, k = _triples(n)
+        cr = (PX[j] - PX[i]) * (PY[k] - PY[i]) - (PY[j] - PY[i]) * (PX[k] - PX[i])
+        for t in np.nonzero(np.abs(cr) < col_tol * scale)[0]:
+            a, b, c = pts[i[t]], pts[j[t]], pts[k[t]]
+            cid = tuple(sorted((a.id, b.id, c.id)))
+            if not any({a.id, b.id, c.id} <= pids for pids in declared_lines.values()):
+                out.add(("col", cid))
+            for middle, left, right in ((a, b, c), (b, a, c), (c, a, b)):
+                if _between(left, middle, right, off, x, order_tol):
+                    ends = (left.id, right.id) if left.id < right.id else (right.id, left.id)
+                    out.add(("between", (ends[0], middle.id, ends[1])))
+
+    if n >= 2:
+        a_, b_ = _pairs(n)
+        d = np.hypot(PX[a_] - PX[b_], PY[a_] - PY[b_])
+        for grp in _groups_fast(d, tol):
+            keys = [(ids[a_[g]], ids[b_[g]]) if ids[a_[g]] < ids[b_[g]] else (ids[b_[g]], ids[a_[g]]) for g in grp]
+            out.update(_pair_keys("eqdist", keys, declared_eqdist))
+
+    if n >= 3:
+        vals, A, V, C = [], [], [], []
+        for vi in range(n):
+            oth = np.concatenate([np.arange(vi), np.arange(vi + 1, n)])
+            p, q = _pairs(n - 1)
+            a, c = oth[p], oth[q]
+            ux, uy, wx, wy = PX[a] - PX[vi], PY[a] - PY[vi], PX[c] - PX[vi], PY[c] - PY[vi]
+            den = np.hypot(ux, uy) * np.hypot(wx, wy)
+            ok = den >= 1e-14
+            qv = np.clip((ux * wx + uy * wy) / np.where(ok, den, 1.0), -1.0, 1.0)
+            vals.append(np.where(ok, np.arccos(qv), np.nan))
+            A.append(a); C.append(c); V.append(np.full(len(a), vi))
+        vals, A, V, C = (np.concatenate(z) for z in (vals, A, V, C))
+        for grp in _groups_fast(vals, angle_tol):
+            keys = [_angle_key(pts[A[g]], pts[V[g]], pts[C[g]]) for g in grp]
+            out.update(_pair_keys("eqangle", keys, declared_eqangle))
+    return out
+
+
+def analyze_facts(objs, off, realizations, pos, per_sample=None):
     if not realizations:
         return []
 
@@ -239,20 +364,27 @@ def analyze_facts(objs, off, realizations, pos):
     declared_eqdist, declared_eqangle = _declared_scalar_equalities(pos)
     declared_lines = _declared_lines(pos)
 
-    support = defaultdict(set)
-    for j, x in enumerate(realizations):
-        for fact in _sample_facts(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines):
-            support[fact.key].add(j)
+    sets = []
+    for x in realizations:
+        keys = _sample_keys(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines)
+        sets.append(keys)
+        if per_sample is not None:
+            per_sample.append(keys)
 
     total = len(realizations)
     results = []
     exact_kinds = {"inc", "col", "eqdist", "eqangle"}
-    for key, where in support.items():
-        fact, count = Fact(*key), len(where)
-        if count == total:
-            results.append(FactResult(fact, count, total, "forced", frozenset(where)))
-        elif fact.kind in exact_kinds and count >= 2:
-            results.append(FactResult(fact, count, total, "partial", frozenset(where)))
+    everywhere = frozenset(range(total))
+    common = set.intersection(*sets) if sets else set()
+    for key in common:
+        results.append(FactResult(Fact(*key), total, total, "forced", everywhere))
+    if total >= 2:
+        rest = set().union(*sets) - common
+        for key in rest:
+            if key[0] in exact_kinds:
+                where = frozenset(j for j, ks in enumerate(sets) if key in ks)
+                if len(where) >= 2:
+                    results.append(FactResult(Fact(*key), len(where), total, "partial", where))
 
     kind_order = {"inc": 0, "col": 1, "eqdist": 2, "eqangle": 3, "between": 4}
     results.sort(key=lambda r: (0 if r.classification == "forced" else 1,
@@ -264,7 +396,7 @@ def sample_fact_sets(objs, off, realizations, pos):
     di = _declared_incidence(pos)
     de, da = _declared_scalar_equalities(pos)
     dl = _declared_lines(pos)
-    return [{f.key for f in _sample_facts(objs, off, x, di, de, da, dl)} for x in realizations]
+    return [_sample_keys(objs, off, x, di, de, da, dl) for x in realizations]
 
 
 KIND_ORDER = {"inc": 0, "col": 1, "order": 1, "eqdist": 2, "eqangle": 3, "between": 4}
