@@ -1,0 +1,32 @@
+// expect: VALID
+// assert: AP_at_least_AI=forced
+// why: IMO 2006 Problem 1. P is a point inside the triangle (on a cevian) satisfying one angle-sum equation; then AP >= AI.
+// why: An equation-only stage made of four angles, and an inequality as the claim.
+// IMO 2006 Problem 1
+// Let ABC be a triangle with incentre I. A point P in the interior of the triangle satisfies
+// ∠PBA + ∠PCA = ∠PBC + ∠PCB. Show that AP ≥ AI, and that equality holds if and only if P = I.
+import: (perp, between) -> basic
+
+// angle bisector of _b_a_c: the foot _d on segment _b_c is the point where the two half-angles are equal
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_b,_c) && (angle(_b,_a,_) = angle(_,_a,_c)) -> _d
+    _j.points(_a,_d)
+  }
+
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+point: A, B, C
+point: .incenter(A,B,C) -> I
+// P is inside: on the cevian AD, strictly between A and D
+point: .between(B,C) -> D
+point: .between(A,D) -> P
+angle(P,B,A) + angle(P,C,A) = angle(P,B,C) + angle(P,C,B)
+
+assert AP_at_least_AI:
+  { dist(A,P) >= dist(A,I) }

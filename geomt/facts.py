@@ -49,8 +49,8 @@ class FactResult:
     fact: Fact
     support: int
     total: int
-    classification: str       
-    where: frozenset = frozenset()   
+    classification: str
+    where: frozenset = frozenset()
 
     def render(self, byid):
         return f"{self.classification}: {self.fact.text(byid)}" + (
@@ -183,6 +183,7 @@ def _sample_facts_py(objs, off, x, declared_inc, declared_eqdist, declared_eqang
     order_tol = ORDER_EPS * scale
     out = set()
 
+    
     for p in pts:
         for c in curves:
             key = (p.id, c.id)
@@ -355,7 +356,14 @@ def _sample_keys(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, 
     return out
 
 
-def analyze_facts(objs, off, realizations, pos, per_sample=None):
+def keyer(objs, off, pos):
+    di = _declared_incidence(pos)
+    de, da = _declared_scalar_equalities(pos)
+    dl = _declared_lines(pos)
+    return lambda x: _sample_keys(objs, off, x, di, de, da, dl)
+
+
+def analyze_facts(objs, off, realizations, pos, per_sample=None, keys=None):
     if not realizations:
         return []
 
@@ -365,16 +373,19 @@ def analyze_facts(objs, off, realizations, pos, per_sample=None):
     declared_lines = _declared_lines(pos)
 
     sets = []
-    for x in realizations:
-        keys = _sample_keys(objs, off, x, declared_inc, declared_eqdist, declared_eqangle, declared_lines)
-        sets.append(keys)
+    for j, x in enumerate(realizations):
+        ks = keys[j] if keys is not None else _sample_keys(objs, off, x, declared_inc, declared_eqdist,
+                                                            declared_eqangle, declared_lines)
+        sets.append(ks)
         if per_sample is not None:
-            per_sample.append(keys)
+            per_sample.append(ks)
 
     total = len(realizations)
     results = []
     exact_kinds = {"inc", "col", "eqdist", "eqangle"}
     everywhere = frozenset(range(total))
+    # forced = in every sample: one C-level intersection (with 80k equal-angle facts per sample, counting every
+    # fact of every sample in a dict was the main cost); only the rest needs a count
     common = set.intersection(*sets) if sets else set()
     for key in common:
         results.append(FactResult(Fact(*key), total, total, "forced", everywhere))
@@ -474,7 +485,7 @@ def merge_facts(items, byid, order=False):
             txt = (f"{pts[0]} lies on {c.kind} {c.name}" if len(pts) == 1
                    else f"{', '.join(pts)} lie on {c.kind} {c.name}")
             out.append((txt, fl, tok, "inc"))
-        sets = []                                                
+        sets = []
         for f in cols:
             t = set(f.args)
             merged = [u for u in sets if len(u[0] & t) >= 2]
@@ -485,7 +496,7 @@ def merge_facts(items, byid, order=False):
         betw = {f.args for f in rest if f.kind == "between"} if order else set()
         for t, fl in sets:
             seq = _linear_order(sorted(t), betw) if order else None
-            if seq is not None:                                  
+            if seq is not None:
                 used = [f for f in rest if f.kind == "between" and set(f.args) <= t]
                 rest = [f for f in rest if f not in used]
                 out.append((f"{', '.join(nm(i) for i in seq)} are collinear, in this order", fl + used, tok, "order"))

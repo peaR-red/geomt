@@ -1,0 +1,49 @@
+// expect: VALID
+// assert: CommonPointOnBC=forced
+// why: IMO 2004 Problem 1. Two bisectors (of angles at A and at O) meet at R; the circles BMR and CNR share a point on BC.
+// why: The existential witness of the assertion is a point on three curves.
+// IMO 2004 Problem 1
+// Let ABC be an acute-angled triangle with AB ≠ AC. The circle with diameter BC intersects the sides AB and AC at M and
+// N respectively. Denote by O the midpoint of the side BC. The bisectors of the angles ∠BAC and ∠MON intersect at R.
+// Prove that the circumcircles of the triangles BMR and CNR have a common point lying on the side BC.
+import: (perp, between, midpoint) -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+// angle bisector of _b_a_c: the foot _d on segment _b_c is the point where the two half-angles are equal
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_b,_c) && (angle(_b,_a,_) = angle(_,_a,_c)) -> _d
+    _j.points(_a,_d)
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+line: .points(B,C) -> bc, .points(A,B) -> ab, .points(A,C) -> ac
+point: .midpoint(B,C) -> O
+circle: .rad(O,B) -> w
+point: {w,ab} -> M
+point: {w,ac} -> N
+line: .bisector(B,A,C) -> la, .bisector(M,O,N) -> lo
+point: {la,lo} -> R
+circle: .circumcircle(B,M,R) -> g1, .circumcircle(C,N,R) -> g2
+
+assert CommonPointOnBC:
+  { point: {g1,g2,bc} -> _X }

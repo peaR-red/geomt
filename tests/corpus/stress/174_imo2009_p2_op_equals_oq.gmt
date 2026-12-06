@@ -1,0 +1,35 @@
+// expect: VALID
+// assert: OP_equals_OQ=forced
+// why: IMO 2009 Problem 2. The tangency of PQ to the circle KLM is a single equation on the free points P, Q (an
+// why: equation-only stage that moves Q on AB); OP = OQ is its consequence.
+// IMO 2009 Problem 2
+// Let ABC be a triangle with circumcentre O. The points P and Q are interior points of the sides CA and AB, respectively.
+// The points K, L and M are the midpoints of the segments BP, CQ and PQ, respectively, and Γ is the circle passing
+// through K, L and M. Suppose that the line PQ is tangent to the circle Γ. Prove that OP = OQ.
+import: (perp, between, midpoint) -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+point: A, B, C
+point: .circumcenter(A,B,C) -> O
+point: .between(C,A) -> P
+point: .between(A,B) -> Q
+point: .midpoint(B,P) -> K, .midpoint(C,Q) -> L, .midpoint(P,Q) -> M
+point: .circumcenter(K,L,M) -> U
+// M lies on PQ and on Γ, so PQ is tangent to Γ exactly when it is perpendicular to the radius UM
+angle(U,M,P) = 90
+
+assert OP_equals_OQ:
+  { dist(O,P) = dist(O,Q) }

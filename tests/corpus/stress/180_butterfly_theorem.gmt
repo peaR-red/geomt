@@ -1,0 +1,21 @@
+// expect: VALID
+// assert: M_midpoint_of_XY=forced
+// why: The butterfly theorem: M is the midpoint of the chord PQ, AB and CD are chords through M; AD and BC meet PQ at X
+// why: and Y with MX = MY. Six points of one circle in different cyclic orders; the theorem holds in all of them.
+import: (perp, midpoint) -> basic
+point: O, P
+circle: .rad(O,P) -> w
+point: {w} -> Q
+line: .points(P,Q) -> pq
+point: .midpoint(P,Q) -> M
+line: l1, l2
+l1.points(M)
+l2.points(M)
+point: {w,l1} -> A; B
+point: {w,l2} -> C; D
+line: .points(A,D) -> ad, .points(B,C) -> bc
+point: {ad,pq} -> X
+point: {bc,pq} -> Y
+
+assert M_midpoint_of_XY:
+  { dist(M,X) = dist(M,Y) }

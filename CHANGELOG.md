@@ -1,6 +1,39 @@
 # Changelog
 
-One entry per version past v0.1.8 (from the initial Git commit), newest first. Each entry has an overview of the changes and the files that were added, modified, or removed.
+One entry per version past v0.1.8 (from the initial Git commit), newest first. Each entry has a concise overview of each change and the relevant files that were added, modified, or removed.
+
+---
+
+## v0.1.9 (1)
+
+### Overview
+
+**Fixes**
+
+- Samples on a measure-zero sub-locus of their family. A sample is *special* when a fact that holds in it (to 1e-5 of the figure) disappears under a small deformation along the tangent space of the solution set, corrected back onto it, and it is replaced by a nearby generic one of the same family and dropped if none passes while two other samples remain.
+- False E301 on a statement with several independent heavy calls. `_try` now looks at the Jacobian of a failed joint solve.
+- Test harness note: the existing `_sample_facts` test passes a list where the fact function takes a dict of declared lines; it only works because that figure has no collinear triple.
+
+**Additions**
+- 18 new stress-tier corpus tests.
+
+### Files
+
+**Added** (19)
+
+| File | What |
+|---|---|
+| `geomt/generic.py` | `genericize`: detection and replacement of special samples |
+| `tests/corpus/stress/170_` ... `187_` | 18 Olympiad / classical programs (`171_` replaces an earlier draft of the same name) |
+
+**Modified** (8)
+
+| File | Change |
+|---|---|
+| `geomt/realize.py` | `_parts`, `_repair_parts`, call in `_try`; `to_sol` and the genericity pass in `_solve_branch`; `BranchResult.special` |
+| `geomt/facts.py` | `keyer`, `analyze_facts(..., keys=)` |
+| `geomt/report.py` | `genericity:` line |
+| `docs/FRAMEWORK.md`, `docs/ROADMAP.md`, `tests/corpus/stress/MANIFEST.tsv`, `tests/corpus/stress/165_` | notes; rows 170-187; the header of 165 |
 
 ---
 
@@ -8,15 +41,15 @@ One entry per version past v0.1.8 (from the initial Git commit), newest first. E
 
 ### Overview
 
-**Additions**
-
-- Cyclic order on circles as a second invariant of connected families. Points forced onto a common circle cannot pass through each other, so their cyclic order (up to rotation and reflection) never changes within a family.
-- Path tracking (`geomt/paths.py`, `geomt --paths`; `validate(..., paths=True)`). A predictor-corrector follower on the solutions tries to join the sampled realizations of one type, and the first samples of different types. Report section 7 gets a "path tracking" block when requested.
-
 **Changes**
 
 - `discover.signature`, the pairwise fact sets of a sample (`facts._sample_keys`) and the circle/line searches are numpy over all points/triples instead of Python loops.
 - `tools/corpus_snapshot.py --diff` also compares an md5 of the report (without the `Generated:` line and the absolute path); `--no-discovery`.
+
+**Additions**
+
+- Cyclic order on circles as a second invariant of connected families. Points forced onto a common circle cannot pass through each other, so their cyclic order (up to rotation and reflection) never changes within a family.
+- Path tracking (`geomt/paths.py`, `geomt --paths`; `validate(..., paths=True)`). A predictor-corrector follower on the solutions tries to join the sampled realizations of one type, and the first samples of different types. Report section 7 gets a "path tracking" block when requested.
 
 ### Files
 

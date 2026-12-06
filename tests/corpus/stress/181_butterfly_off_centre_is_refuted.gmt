@@ -1,0 +1,21 @@
+// expect: E401
+// assert: M_midpoint_of_XY=false
+// why: The butterfly figure with M an arbitrary point of the chord PQ instead of its midpoint: MX = MY is false in general.
+// why: A hypothesis that was dropped from a theorem must show as a refutation, not as "partial".
+import: (perp, midpoint) -> basic
+point: O, P
+circle: .rad(O,P) -> w
+point: {w} -> Q
+line: .points(P,Q) -> pq
+point: {pq} -> M
+line: l1, l2
+l1.points(M)
+l2.points(M)
+point: {w,l1} -> A; B
+point: {w,l2} -> C; D
+line: .points(A,D) -> ad, .points(B,C) -> bc
+point: {ad,pq} -> X
+point: {bc,pq} -> Y
+
+assert M_midpoint_of_XY:
+  { dist(M,X) = dist(M,Y) }

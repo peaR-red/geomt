@@ -161,6 +161,13 @@ def build_report(val, detail="normal", limit=None) -> str:
             if getattr(r, "disc_tries", 0):
                 L.append(f"    discovery of rare configuration types: {r.disc_tries} flip/solver attempts, "
                          f"{r.discovered} extra sample(s) in chambers the random search had not reached")
+            if getattr(r, "special", None):
+                rep = sum(1 for f in r.special if f[2] == "replaced")
+                drop = sum(1 for f in r.special if f[2] == "dropped")
+                kept = len(r.special) - rep - drop
+                L.append(f"    genericity: {len(r.special)} sampled realization(s) lay on a special sub-locus of the figure (a relation that "
+                         f"holds in them and breaks under a small deformation; an isosceles triangle among the samples of a free one): "
+                         f"{rep} replaced by a nearby generic one, {drop} dropped" + (f", {kept} kept" if kept else ""))
             L += _choices_lines(r.choices, nl)
             L += _paths_lines(r.paths, r.choices)
         elif r.status == "degenerate":

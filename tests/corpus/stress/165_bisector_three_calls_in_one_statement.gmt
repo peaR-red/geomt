@@ -1,7 +1,7 @@
 // expect: VALID
 // why: three `bisector` calls (each with about a dozen scratch points) in ONE statement. Valid (the angle bisectors of a triangle), but one
-// why: random start must be lucky for all three at once: on seeds 5 and 7 of the v0.1.8 development a 48-attempt search ended in
-// why: a false E301 ("unsatisfiable on its own"); attempts=192 finds it. Known limitation, see ROADMAP (staging inside a statement).
+// why: random start must be lucky for all three at once: on seeds 5 and 7 of v0.1.8 and 7-10 of v0.1.9 the search ended in a false E301
+// why: ("unsatisfiable on its own"). Since v0.1.9 (1) the independent parts of a failed joint solve are restarted one by one: VALID on all seeds.
 
 import: (perp, between, beyond) -> basic
 method perp_bis: (point._a, point._b) -> line._l

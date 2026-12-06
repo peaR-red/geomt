@@ -1,0 +1,44 @@
+// expect: VALID
+// assert: T_on_circumcircle=forced
+// why: IMO 2014 Problem 4. Two angle conditions put P, Q on BC (equation-only stages with an angle on each side), the doubled
+// why: points M, N are midpoint constructions, and BM, CN meet on the circumcircle.
+// IMO 2014 Problem 4
+// Points P and Q lie on side BC of acute-angled triangle ABC so that ∠PAB = ∠BCA and ∠CAQ = ∠ABC. Points M and N lie
+// on lines AP and AQ, respectively, such that P is the midpoint of AM, and Q is the midpoint of AN.
+// Prove that the lines BM and CN intersect on the circumcircle of triangle ABC.
+import: (perp, between, midpoint) -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+circle: .circumcircle(A,B,C) -> Γ
+
+point: .between(B,C) && (angle(_,A,B) = angle(B,C,A)) -> P
+point: .between(B,C) && (angle(C,A,_) = angle(A,B,C)) -> Q
+point: M, N
+P.midpoint(A,M)
+Q.midpoint(A,N)
+
+line: .points(B,M) -> bm, .points(C,N) -> cn
+point: {bm,cn} -> T
+
+assert T_on_circumcircle:
+  { Γ.points(T) }

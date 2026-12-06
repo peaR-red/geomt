@@ -1,0 +1,63 @@
+// expect: VALID
+// assert: SixConcyclic=forced, CentreIsCircumcentre=forced
+// why: IMO 2008 Problem 1. Three circles, each centred at a side midpoint and through H, cut the sides in six points
+// why: that are concyclic (centre: the circumcentre). A rigid-looking figure with three two-point intersections.
+// IMO 2008 Problem 1
+// Let H be the orthocentre of an acute-angled triangle ABC. The circle through H centred at the midpoint of BC meets
+// line BC at A1 and A2. Similarly the circle through H centred at the midpoint of CA meets CA at B1 and B2, and the
+// circle through H centred at the midpoint of AB meets AB at C1 and C2. Show that A1, A2, B1, B2, C1, C2 lie on a circle.
+import: (perp, midpoint) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+method altitude: (point._p, line._l) -> line._h
+  {
+    point: .foot(_p, _l) -> _f
+    _h.points(_p, _f)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+
+line: .points(B,C) -> a, .points(C,A) -> b, .points(A,B) -> c
+line: .altitude(A,a) -> ha, .altitude(B,b) -> hb
+point: {ha,hb} -> H
+point: .midpoint(B,C) -> Ma, .midpoint(C,A) -> Mb, .midpoint(A,B) -> Mc
+circle: .rad(Ma,H) -> ga, .rad(Mb,H) -> gb, .rad(Mc,H) -> gc
+point: {ga,a} -> A1; A2
+point: {gb,b} -> B1; B2
+point: {gc,c} -> C1; C2
+point: .circumcenter(A,B,C) -> O
+
+assert SixConcyclic:
+  { circle: _w
+    _w.points(A1,A2,B1,B2,C1,C2) }
+
+assert CentreIsCircumcentre:
+  { dist(O,A1) = dist(O,A2)
+    dist(O,A1) = dist(O,B1)
+    dist(O,B1) = dist(O,B2)
+    dist(O,B1) = dist(O,C1)
+    dist(O,C1) = dist(O,C2) }

@@ -1,0 +1,65 @@
+// expect: VALID
+// assert: T_on_circumcircle=forced
+// why: IMO 2010 Problem 2. Incentre, a second intersection D, a point E on arc BC and F with ∠BAF = ∠CAE < ∠A/2 (an
+// why: angle equation next to an angle inequality); DG and EI meet on the circumcircle.
+// IMO 2010 Problem 2
+// Given a triangle ABC, with I as its incentre and Γ as its circumcircle, AI intersects Γ again at D. Let E be a point
+// on the arc BDC, and F a point on the segment BC, such that ∠BAF = ∠CAE < (1/2)∠BAC. Finally, let G be the midpoint
+// of the segment IF. Prove that the lines DG and EI intersect on Γ.
+import: (perp, between, midpoint) -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+// angle bisector of _b_a_c: the foot _d on segment _b_c is the point where the two half-angles are equal
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_b,_c) && (angle(_b,_a,_) = angle(_,_a,_c)) -> _d
+    _j.points(_a,_d)
+  }
+
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+// _q is on the other side of line _l from _p
+method across: (point._p, line._l) -> point._q
+  {
+    point: .between(_p,_q) && {_l} -> _x
+  }
+
+point: A, B, C
+line: .points(B,C) -> bc
+circle: .circumcircle(A,B,C) -> Γ
+point: .incenter(A,B,C) -> I
+line: .points(A,I) -> ai
+point: {ai,Γ} -> D
+
+// E on the arc BC that contains D: on Γ, on the other side of BC from A
+point: {Γ} -> E
+E.across(A, bc)
+
+point: .between(B,C) && (angle(B,A,_) = angle(C,A,E)) -> F
+angle(C,A,E) < (angle(B,A,C) / 2)
+point: .midpoint(I,F) -> G
+
+line: .points(D,G) -> dg, .points(E,I) -> ei
+point: {dg,ei} -> T
+assert T_on_circumcircle:
+  { Γ.points(T) }

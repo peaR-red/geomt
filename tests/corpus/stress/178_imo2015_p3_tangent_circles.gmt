@@ -1,0 +1,64 @@
+// expect: VALID
+// assert: Tangent_at_K=forced
+// why: IMO 2015 Problem 3. Q and K are second intersections with right angles (two circles on diameters AH and HQ); the circles
+// why: KQH and FKM touch at K iff their centres and K are collinear (the centre of KQH is the midpoint of HQ).
+// IMO 2015 Problem 3
+// Let ABC be an acute triangle with AB > AC. Let Γ be its circumcircle, H its orthocentre, and F the foot of the
+// altitude from A. Let M be the midpoint of BC. Let Q be the point on Γ such that ∠HQA = 90° and let K be the point
+// on Γ such that ∠HKQ = 90°. Assume that the points A, B, C, K and Q are all different and lie on Γ in this order.
+// Prove that the circumcircles of triangles KQH and FKM are tangent to each other.
+import: (perp, midpoint) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+method altitude: (point._p, line._l) -> line._h
+  {
+    point: .foot(_p, _l) -> _f
+    _h.points(_p, _f)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle_c: (point._a, point._b, point._c) -> (circle._h, point._x)
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+    _h.rad(_x,_a)
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+dist(A,B) > dist(A,C)
+line: .points(B,C) -> bc, .points(C,A) -> ca
+(circle, point): .circumcircle_c(A,B,C) -> (Γ, O)
+line: .altitude(A,bc) -> ha, .altitude(B,ca) -> hb
+point: {ha,hb} -> H
+point: {ha,bc} -> F
+point: .midpoint(B,C) -> M
+
+// Q: second point of Γ with a right angle at Q over AH; K: second point of Γ with a right angle at K over HQ
+point: {Γ} -> Q
+angle(H,Q,A) = 90
+point: {Γ} -> K
+angle(H,K,Q) = 90
+
+point: .midpoint(H,Q) -> O1
+(circle, point): .circumcircle_c(F,K,M) -> (w2, O2)
+
+assert Tangent_at_K:
+  { line: _g
+    _g.points(K,O1,O2) }

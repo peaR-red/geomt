@@ -13,6 +13,11 @@ Status: **v0.1.9**:
 - [x] Path tracking (`geomt/paths.py`, `geomt --paths`). The independent oracle the invariants lacked: 0 contradictions (a `connected` path between two types) on 361 type pairs of the corpus.
 - [x] `tests/test_v019.py` (17 tests), corpus 167.
 
+### Done in v0.1.9 (1)
+- [x] Differential fuzz of the numpy rewrites against the loop versions over 1,400+ real and perturbed realizations; 18 new Olympiad/classical programs (`170_`-`187_`), seed sweep 0-7.
+- [x] Special samples (`generic.py`): see CHANGELOG. Pre-existing since v0.1.0's pool regrowth; found through a refuted claim on IMO 2018 P1 reported "partial".
+- [x] Split a statement's clauses into independent groups (they share only earlier objects) and solve them as sub-stages.
+
 ## Done in v0.1.8
 - [x] Before each statement is imposed its equations are evaluated on the pool of the earlier statements; a statement that already holds on all of them is reported as info. Equalities only, objects born before the statement only, a summarized method call is judged as one unit, reported only if implied in every realizable branch; the statement is still imposed and marked `[implied by the statements above]` in section 6. Corpus 141-143; `tests/test_v018.py`.
 - [x] `Rel.extent` / `Call.extent` / `Inc.extent` give the whole sub-expression; every literal has `span`; E301 puts its caret on the most violated sub-expression of the failing statement and its "most violated" list says where each literal was written (`<- file:line:col: \`text\``, also inside method bodies). Spans are kept out of the summary fingerprint (a field added to an AST node had silently switched the certified summaries off during development; `TestSpansDoNotChangeSemantics` guards it).
@@ -25,11 +30,8 @@ Status: **v0.1.9**:
   - Implied inequalities. All samples satisfy it and `_probe_reverse` (the stage solved with the inequality reversed, from the 3 nearest realizations) finds no counter-example. `angle(A,B,C) < 120` after `< 90` is implied; `angle < 90` on a free triangle and `< 180` (a collinear triple reverses it) are not.
   - `W207`: both sides of `=`, `<=`, `>=` are the same quantity (`angle(A,B,C) = angle(C,B,A)`, `dist(A,B) = dist(B,A)`): true by definition, never `I340` (not raised inside assertions).
   - `Span.end_line` (an atom on two lines keeps its extent: wide caret on the first line, blame text `l.points(A,B, ...`; the first draft showed one character and `` `l` ``); literals carry `via` (the method calls that expanded them), so blame for a body literal says `(in `.midpoint`, called at main.gmt:3:8: ...)`.
-  - In the ralization section, forced betweenness of a collinear set is one ordered line (`A, N, M, O, B are collinear, in this order`; 5 points: 10 lines became 1). The case table is unchanged.
+  - In the realization section, forced betweenness of a collinear set is one ordered line (`A, N, M, O, B are collinear, in this order`; 5 points: 10 lines became 1). The case table is unchanged.
   - Corpus 144-149; `tests/test_v0181.py` (19 tests).
-
-## Known limitation(s)
-- `tests/corpus/stress/165_bisector_three_calls_in_one_statement.gmt` is valid and passes on seeds 0-4, 6; seeds 5 and 7 end in "unsatisfiable on its own" after 48 attempts, and `attempts=192` finds it. One `bisector` expansion is about 25 variables and is found at roughly one start in five; three of them in one statement need all three at once. The honest fix is staging inside a statement (the three calls share only earlier objects), which touches the record/stage bookkeeping used by blame, cores and `I340`; see v0.1.10.
 
 ## Next: v0.1.10 (the rest of the v0.1.x work)
 Validation engine and analysis, with no language changes.
@@ -39,7 +41,6 @@ Validation engine and analysis, with no language changes.
 - [ ] Per-statement status inside one assertion is evaluated individually; an `assert ... : { a; b }` whose parts hold only jointly is reported as a whole only. Dedicated `unit`-level case tables.
 - [ ] More certified summaries and automatic elimination of "definitional" hidden lines/circles (a line through two points, a circle about a centre through a point) without a registry.
 - [ ] W403 catches the coincidence of a scratch point with an argument; the general lint is "the output of a call has more degrees of freedom than its arguments leave" (the tangent-space test of `_Separator.determined` applied per call).
-- [ ] Split a statement's clauses into independent groups (they share only earlier objects) and solve them as sub-stages, so a statement like 165_ costs the sum, not the product, of its parts. Needs sub-stage ids that map back to records (blame, minimal cores, `I340`).
 - [ ] Evaluator: a sparse normal-equation solve above ~150 variables, `_line_embs` per `x`, fewer LM attempts per stage through better seeds; target 100+ objects in a few seconds.
 - [ ] Further invariants beyond triple orientation and the two orders: incidence of circles (tangency versus crossing), orientation of a circle's points. The tracker is the check on every new one.
 

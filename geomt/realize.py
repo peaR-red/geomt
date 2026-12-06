@@ -5,7 +5,7 @@ import time
 import numpy as np
 
 from .ir import LInc, LCenter, LEq, LLt, LCol, LPerp, show_lit
-from .facts import analyze_facts, compact_lines
+from .facts import analyze_facts, compact_lines, keyer as fact_keyer
 
 SIZE = {"point": 2, "line": 2, "circle": 3}
 TOL = 1e-9
@@ -88,7 +88,6 @@ def _cosv(e, x):
     if e[0] == "c":
         return math.cos(e[1]), _E
     return _cos_g(x, e[1], e[2], e[3])
-
 
 
 def _comp(e, off, L0):
@@ -230,7 +229,7 @@ class BranchResult:
     facts: list = field(default_factory=list)
     fact_results: list = field(default_factory=list) 
     fact_lines: list = field(default_factory=list)
-    realizations: list = field(default_factory=list)  
+    realizations: list = field(default_factory=list)
     samples: list = field(default_factory=list)
     free_ids: set = field(default_factory=set)
     choices: object = None
@@ -246,6 +245,7 @@ class BranchResult:
     discovered: int = 0
     implied: list = field(default_factory=list)
     pool: list = field(default_factory=list)
+    special: list = field(default_factory=list)
     paths: object = None
 
 
@@ -324,7 +324,6 @@ def _similar(ctx, x, f):
             y[i:i + 2] *= f
             y[i + 2] += lf
     return y
-
 
 
 def _deg(e):
@@ -527,7 +526,6 @@ class Ctx:
         if self.deadline is not None and time.monotonic() > self.deadline:
             raise Timeout()
 
-    
     def nvars(self, k):
         n = 0
         for s, acc in self.stage_of_obj_end:
@@ -540,7 +538,6 @@ class Ctx:
             self.cache[k] = System(self, k)
         return self.cache[k]
 
-    
     def extend(self, x_prev, nk, k=None):
         x = np.zeros(nk)
         n0 = len(x_prev)
@@ -934,7 +931,6 @@ class System:
             if any(p[0] is not None and p[1] is not None for p, _ in fi) else None
         self.slow_ineq = [q for p, q in fi if p[0] is None or p[1] is None]
         
-        
         self.prog_eq = _Prog([(it[1], it[2], it[0] == 3) for it in self.sc], n) if len(self.sc) >= PROG_MIN else None
         self.prog_in = _Prog([(ea, eb, False) for ea, eb, _, _ in self.slow_ineq], n) \
             if len(self.slow_ineq) >= PROG_MIN else None
@@ -1166,7 +1162,6 @@ class System:
         return float(np.max(np.abs(r))) if len(r) else 0.0
 
 
-
 def lm(ev, x0, free, iters=100, stall_limit=6, blow=None):
     x = np.array(x0, float)
     r, _ = ev(x, False)
@@ -1383,10 +1378,17 @@ def _try(ctx, k, x_prev, tier, jit=0.0):
     polish = delta > 0 or dh > 0
     if not done:
         x, c = lm(ev, x, allv, 120, blow=blow)
-    ev0 = lambda z, j, sp=spin: s.ev(z, j, 0.0, sp, HIDDEN_GAP)
+    ev0 = lambda z, j, sp=spin: s.ev(z, j, 0.0, sp, HIDDEN_GAP)   
     if polish:
         x, c = lm(ev0, x, allv, 60)
     m = s.eq_max(x, spin)
+    if m > 1e-6 and 0 < n0 < nk and not ctx.absolute:
+        x2 = _repair_parts(ctx, s, k, x, x_prev, n0, ev, blow)
+        if x2 is not None:
+            x, c = lm(ev, x2, allv, 40, blow=blow)
+            if polish:
+                x, c = lm(ev0, x, allv, 60)
+            m = s.eq_max(x, spin)
     if 1e-6 <= m < 1e-3:
         x2 = _newton(s, x, spin, 40)
         if s.eq_max(x2, spin) < m and (not s.ineq or float(np.max(s._ineq(x2, 0.0, False)[0], initial=0.0)) <= 1e-9):
@@ -1394,6 +1396,74 @@ def _try(ctx, k, x_prev, tier, jit=0.0):
     if ctx.absolute and (ctx.first_abs is None or k < ctx.first_abs):
         x = _normalize(ctx, x)
     return x, s.eq_max(x, spin), spin
+
+
+REPAIR_TRIES = 10
+
+
+def _parts(ctx, J, n0, nk):
+    m = nk - n0
+    parent = list(range(m))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        a, b = find(a), find(b)
+        if a != b:
+            parent[b] = a
+
+    for o in ctx.objs:
+        i = ctx.off[o.id]
+        if n0 <= i < nk:
+            for j in range(1, SIZE[o.kind]):
+                union(i - n0, i - n0 + j)
+    nz = np.abs(J[:, n0:nk]) > 0
+    for row in nz:
+        idx = np.flatnonzero(row)
+        for j in idx[1:]:
+            union(int(idx[0]), int(j))
+    groups = {}
+    for j in range(m):
+        groups.setdefault(find(j), []).append(j)
+    out = []
+    for g in groups.values():
+        rows = np.flatnonzero(nz[:, g].any(axis=1))
+        if len(rows):
+            out.append((np.array(g) + n0, rows))
+    return out
+
+
+def _repair_parts(ctx, s, k, x, x_prev, n0, ev, blow):
+    nk = s.n
+    r, J = ev(x, True)
+    parts = _parts(ctx, J, n0, nk)
+    if len(parts) < 2:
+        return None
+    def cost_of(z, cols):
+        rz, Jz = ev(z, True)
+        rows = np.flatnonzero((np.abs(Jz[:, cols]) > 0).any(axis=1))
+        return float(rz[rows] @ rz[rows])
+
+    best, improved = np.array(x, float), False
+    for cols, _rows in parts:
+        cost = cost_of(best, cols)
+        if cost < 1e-16:
+            continue
+        for _ in range(REPAIR_TRIES):
+            fresh = ctx.extend(x_prev, nk, k)
+            trial = best.copy()
+            trial[cols] = fresh[cols]
+            trial, _c = lm(ev, trial, cols, 60, blow=blow)
+            ct = cost_of(trial, cols)
+            if ct < cost:
+                best, cost, improved = trial, ct, True
+            if cost < 1e-20:
+                break
+    return best if improved else None
 
 
 FOLLOW_STEPS = 40
@@ -1462,10 +1532,9 @@ IMPLIED_TOL = 1e-8
 class Implied:
     stage: int
     lits: list
-    n: int  
+    n: int
     residual: float
     kind: str = "eq"
-                              
     probed: int = 0
     full: bool = True
 
@@ -1867,7 +1936,7 @@ def solve_branch(objs, ostage, lits, seed=0, attempts=48, want=WANT, choices=Tru
 
 
 def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, eliminate_scale, shadows=None,
-                  discover=False):
+                  discover=False, generic=True):
     lits0 = lits
     lits, sf = scale_free(lits0) if eliminate_scale else (lits0, None)
     back = sf[2] if sf else {}
@@ -1951,12 +2020,20 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
         pool = pool + more
     if sf:
         c1e = _comp(sf[0], ctx.off, 1.0)
-        sols = []
-        for x in pool:
+
+        def to_sol(x):
             f = _ev(c1e, x)
-            sols.append(_similar(ctx, x, sf[1] / f) if f > 1e-12 else np.array(x, float))
+            return _similar(ctx, x, sf[1] / f) if f > 1e-12 else np.array(x, float)
     else:
-        sols = [_unscale(ctx, x) for x in pool]
+        to_sol = lambda x: _unscale(ctx, x)
+    sols = [to_sol(x) for x in pool]
+    keyer = fsets = None
+    if generic and len(pool) >= 2:
+        from .generic import genericize
+        keyer = fact_keyer(ctx.objs, ctx.off, pos)
+        fsets = [keyer(x) for x in sols]
+        pool = list(pool)
+        res.special = genericize(ctx, s, pool, sols, fsets, to_sol, keyer)
     res.samples = sols
     res.pool = list(pool)
     vis = []
@@ -1964,8 +2041,11 @@ def _solve_branch(objs, ostage, lits, seed, attempts, want, choices, deadline, e
         if not any(_same_visible(ctx.objs, ctx.off, x, y) for y in vis):
             vis.append(x)
     res.nsol, res.realizations = len(vis), vis
-    fsets = []
-    res.fact_results = analyze_facts(ctx.objs, ctx.off, sols, pos, per_sample=fsets)
+    if fsets is None:
+        fsets = []
+        res.fact_results = analyze_facts(ctx.objs, ctx.off, sols, pos, per_sample=fsets)
+    else:
+        res.fact_results = analyze_facts(ctx.objs, ctx.off, sols, pos, keys=fsets)
     res.facts = [fr.render(ctx.byid) for fr in res.fact_results]
     res.fact_lines = compact_lines(res.fact_results, ctx.byid)
     if choices and len(sols) >= 2:
@@ -1992,7 +2072,6 @@ def _unscale(ctx, x):
             if o.kind == "circle":
                 y[i + 2] += math.log(L)
     return y
-
 
 
 def _rank(M, rel=1e-7):
@@ -2056,7 +2135,6 @@ def method_profile(ctx, s, x, in_ids, out_ids):
     ci, co = cols(in_ids), cols(list(in_ids) + list(out_ids))
     free = (_rank(N[co, :]) - _rank(G[co, :])) - ((_rank(N[ci, :]) - _rank(G[ci, :])) if ci else 0)
     return cin, involved, max(0, free)
-
 
 
 def _scale_o(objs, off, x):

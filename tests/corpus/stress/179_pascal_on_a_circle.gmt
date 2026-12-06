@@ -1,0 +1,14 @@
+// expect: VALID
+// assert: Pascal=forced
+// why: Pascal's theorem for six free points of a circle. 60 cyclic orders (up to rotation and reflection) are possible
+// why: and the theorem holds in all of them; a type-rich figure for the cyclic-order analysis and for the case tables.
+import: perp -> basic
+point: O, A, B, C, D, E, F
+circle: .rad(O,A) -> w
+w.points(B,C,D,E,F)
+line: .points(A,B) -> ab, .points(B,C) -> bc, .points(C,D) -> cd, .points(D,E) -> de, .points(E,F) -> ef, .points(F,A) -> fa
+point: {ab,de} -> X, {bc,ef} -> Y, {cd,fa} -> Z
+
+assert Pascal:
+  { line: _g
+    _g.points(X,Y,Z) }

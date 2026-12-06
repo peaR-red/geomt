@@ -1,0 +1,29 @@
+// expect: VALID
+// assert: Miquel=forced
+// why: Miquel's theorem: the circles AEF, BFD, CDE through a vertex and two points on the sides meet in one point.
+// why: The three side points are free (dof 5), so the family has several configuration types (where D, E, F lie on their lines).
+import: perp -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+point: A, B, C
+line: .points(B,C) -> a, .points(C,A) -> b, .points(A,B) -> c
+point: {a} -> D, {b} -> E, {c} -> F
+circle: .circumcircle(A,E,F) -> g1, .circumcircle(B,F,D) -> g2, .circumcircle(C,D,E) -> g3
+
+assert Miquel:
+  { point: {g1,g2,g3} -> _M }

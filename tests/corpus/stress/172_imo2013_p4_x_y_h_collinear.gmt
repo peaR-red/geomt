@@ -1,0 +1,54 @@
+// expect: VALID
+// assert: XYH_collinear=forced
+// why: IMO 2013 Problem 4. Two circumcircles through a free point W of BC, two diameters, and the orthocentre are
+// why: collinear. Free W gives a one-parameter family of realizations (the samples differ in W as well as in the triangle).
+// IMO 2013 Problem 4
+// Let ABC be an acute triangle with orthocentre H, and let W be a point on the side BC, lying strictly between B and C.
+// The points M and N are the feet of the altitudes from B and C, respectively. Denote by ω1 the circumcircle of BWN,
+// and let X be the point on ω1 such that WX is a diameter of ω1. Analogously, denote by ω2 the circumcircle of CWM,
+// and let Y be the point on ω2 such that WY is a diameter of ω2. Prove that X, Y and H are collinear.
+import: (perp, between, midpoint) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcircle_c: (point._a, point._b, point._c) -> (circle._h, point._x)
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+    _h.rad(_x,_a)
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+line: .points(B,C) -> a, .points(C,A) -> b, .points(A,B) -> c
+
+point: .foot(B,b) -> M, .foot(C,c) -> N
+line: .points(B,M) -> hb, .points(C,N) -> hc
+point: {hb,hc} -> H
+
+point: .between(B,C) -> W
+(circle, point): .circumcircle_c(B,W,N) -> (ω1, O1)
+(circle, point): .circumcircle_c(C,W,M) -> (ω2, O2)
+point: X, Y
+O1.midpoint(W,X)
+O2.midpoint(W,Y)
+
+assert XYH_collinear:
+  { line: _g
+    _g.points(X,Y,H) }

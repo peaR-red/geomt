@@ -1,0 +1,63 @@
+// expect: VALID
+// assert: DE_parallel_FG=forced
+// why: IMO 2018 Problem 1: DE is parallel to FG. "Minor arc" is stated as "on the other side of the chord from the third
+// why: vertex" through a small user method (`across`). The pool of this figure used to contain isosceles triangles (measure zero):
+// why: see 187_ and ROADMAP/CHANGELOG v0.1.9 (1).
+// IMO 2018 Problem 1
+// Let Γ be the circumcircle of acute-angled triangle ABC. Points D and E lie on segments AB and AC respectively such
+// that AD = AE. The perpendicular bisectors of BD and CE intersect minor arcs AB and AC of Γ at points F and G
+// respectively. Prove that lines DE and FG are either parallel or they are the same line.
+import: (perp, between) -> basic
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method parallel: (point._p, line._l) -> line._m
+  {
+    line: _k
+    point: .perp(_l, _k) -> _f
+    _k.points(_p)
+    _p.perp(_k, _m)
+  }
+
+method circumcircle: (point._a, point._b, point._c) -> circle._h
+  {
+    line: .perp_bis(_a,_b) -> _l
+    line: .perp_bis(_b,_c) -> _m
+    line: .perp_bis(_a,_c) -> _n
+    point: {_l,_m,_n} -> _x
+    _h.rad(_x,_a)
+  }
+
+// _q is on the other side of line _l from _p
+method across: (point._p, line._l) -> point._q
+  {
+    point: .between(_p,_q) && {_l} -> _x
+  }
+
+point: A, B, C
+angle(A,B,C) < 90
+angle(B,C,A) < 90
+angle(C,A,B) < 90
+angle(B,C,A) = (180 - (angle(A,B,C) + angle(C,A,B)))
+line: .points(A,B) -> c, .points(A,C) -> b
+circle: .circumcircle(A,B,C) -> Γ
+
+point: .between(A,B) -> D
+point: .between(A,C) && (dist(A,_) = dist(A,D)) -> E
+
+line: .perp_bis(B,D) -> pb, .perp_bis(C,E) -> pc
+point: {pb,Γ} -> F, {pc,Γ} -> G
+// F is on the minor arc AB (the side of AB that does not contain C), G on the minor arc AC
+F.across(C, c)
+G.across(B, b)
+
+line: .points(D,E) -> de
+
+assert DE_parallel_FG:
+  { line: .parallel(F,de) -> _m
+    _m.points(G) }

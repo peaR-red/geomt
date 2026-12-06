@@ -1,0 +1,42 @@
+// expect: VALID
+// assert: M_midpoint_of_ST=forced
+// why: IMO 2012 Problem 1. The excentre J is selected among the four points equidistant from the side lines by one order
+// why: condition (A and J on opposite sides of BC); then M is the midpoint of ST. Without that condition the figure has
+// why: several configuration types (the incentre and the other two excentres), which the statement does not intend.
+// IMO 2012 Problem 1
+// Given triangle ABC the point J is the centre of the excircle opposite the vertex A. This excircle is tangent to the
+// side BC at M, and to the lines AB and AC at K and L, respectively. The lines LM and BJ meet at F, and the lines KM
+// and CJ meet at G. Let S be the point of intersection of the lines AF and BC, and let T be the point of intersection
+// of lines AG and BC. Prove that M is the midpoint of ST.
+import: (perp, between) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+// _q is on the other side of line _l from _p
+method across: (point._p, line._l) -> point._q
+  {
+    point: .between(_p,_q) && {_l} -> _x
+  }
+
+point: A, B, C
+line: .points(B,C) -> bc, .points(A,B) -> ab, .points(A,C) -> ac
+point: J
+// J is equidistant from the three side lines (incentre or an excentre) ...
+point: .foot(J,bc) -> M, .foot(J,ab) -> K, .foot(J,ac) -> L
+dist(J,M) = dist(J,K)
+dist(J,M) = dist(J,L)
+// ... and the excentre opposite A is the one on the other side of BC from A
+J.across(A, bc)
+
+line: .points(L,M) -> lm, .points(B,J) -> bj, .points(K,M) -> km, .points(C,J) -> cj
+point: {lm,bj} -> F, {km,cj} -> G
+line: .points(A,F) -> af, .points(A,G) -> ag
+point: {af,bc} -> S, {ag,bc} -> T
+
+assert M_midpoint_of_ST:
+  { dist(M,S) = dist(M,T) }

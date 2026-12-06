@@ -1,0 +1,58 @@
+// expect: VALID
+// assert: Feuerbach=forced
+// why: Feuerbach's theorem in its metric form: the incircle touches the nine-point circle, dist(N,I) = R/2 - r, with N the
+// why: midpoint of OH. Four constructed centres (O, H, I and N) feed one scalar identity; the figure is generic (dof 2).
+import: (perp, between, midpoint) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+method altitude: (point._p, line._l) -> line._h
+  {
+    point: .foot(_p, _l) -> _f
+    _h.points(_p, _f)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+// angle bisector of _b_a_c: the foot _d on segment _b_c is the point where the two half-angles are equal
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_b,_c) && (angle(_b,_a,_) = angle(_,_a,_c)) -> _d
+    _j.points(_a,_d)
+  }
+
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+point: A, B, C
+line: .points(B,C) -> a, .points(C,A) -> b
+point: .circumcenter(A,B,C) -> O
+line: .altitude(A,a) -> ha, .altitude(B,b) -> hb
+point: {ha,hb} -> H
+point: .midpoint(O,H) -> N
+point: .incenter(A,B,C) -> I
+point: .foot(I,a) -> D
+
+assert Feuerbach:
+  { dist(N,I) = dist(O,A) / 2 - dist(I,D) }

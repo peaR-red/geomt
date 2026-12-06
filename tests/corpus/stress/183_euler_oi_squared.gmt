@@ -1,0 +1,49 @@
+// expect: VALID
+// assert: Euler_OI=forced
+// why: Euler's formula OI^2 = R^2 - 2Rr, stated with products of distances. The incentre is built from three bisectors,
+// why: the circumcentre from three perpendicular bisectors, the inradius as the distance to a foot: arithmetic in an assertion.
+import: (perp, between) -> basic
+
+method foot: (point._p, line._l) -> point._f
+  {
+    line: _n
+    _n.points(_p)
+    _f.perp(_l, _n)
+  }
+
+method perp_bis: (point._a, point._b) -> line._l
+  {
+    line: .points(_a,_b) -> _m
+    point: {_m} && (dist(_a,_) = dist(_b,_)) -> _x
+    _x.perp(_l,_m)
+  }
+
+method circumcenter: (point._a, point._b, point._c) -> point._x
+  {
+    line: .perp_bis(_a,_b) && .points(_x) -> _l
+    line: .perp_bis(_b,_c) && .points(_x) -> _m
+    line: .perp_bis(_a,_c) && .points(_x) -> _n
+  }
+
+// angle bisector of _b_a_c: the foot _d on segment _b_c is the point where the two half-angles are equal
+method bisector: (point._b,point._a,point._c) -> line._j
+  {
+    point: .between(_b,_c) && (angle(_b,_a,_) = angle(_,_a,_c)) -> _d
+    _j.points(_a,_d)
+  }
+
+method incenter: (point._a,point._b,point._c) -> point._i
+  {
+    line: .bisector(_a,_b,_c) && .points(_i) -> _p
+    line: .bisector(_b,_c,_a) && .points(_i) -> _q
+    line: .bisector(_c,_a,_b) && .points(_i) -> _r
+  }
+
+point: A, B, C
+line: .points(B,C) -> bc
+point: .circumcenter(A,B,C) -> O
+point: .incenter(A,B,C) -> I
+point: .foot(I,bc) -> D
+
+assert Euler_OI:
+  { dist(O,I) * dist(O,I) = dist(O,A) * dist(O,A) - 2 * dist(O,A) * dist(I,D) }
