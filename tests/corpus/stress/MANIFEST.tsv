@@ -33,3 +33,4 @@ file	expected	category
 185_imo2012_p1_excentre_midpoint.gmt	VALID	olympiad
 186_imo2006_p1_ap_at_least_ai.gmt	VALID	olympiad
 187_imo2018_p1_fg_parallel_bc_is_refuted.gmt	E401	olympiad
+188_problem10_eight_concurrent_lines.gmt	VALID|E401	olympiad

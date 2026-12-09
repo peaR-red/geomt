@@ -1,0 +1,54 @@
+// expect: VALID|E401
+// why: Full encoding of "Problem 10" (eight concurrent lines: a bicentric quadrilateral, two tangents from a point of the line XY).
+// why: Until v0.1.9 (1) this ended in E302 after 45-65 s with a different "forced" coincidence on each seed (I=K, K=Dp, K=L ...): the
+// why: statement `dist(Kp, Mp) > 0` made every length of the figure *absolute* (a zero length is no scale), the gauge pin of the figure
+// why: was gone, and the solver slid into the collapse of the whole figure to a point. It is realized on every seed now.
+// why: The assertion is true only in the configurations where KLMN is convex (KM perpendicular to LN, the bicentric ones) and Cp, Dp are
+// why: named in the right order along ZM; the other component of the same equations (KM parallel to LN: a crossed tangential
+// why: quadrilateral whose circle passes through I) refutes it. Which of them the samples contain depends on the seed: W401 on most,
+// why: E401 when only the crossed component was sampled (KNOWN LIMITATION: discovery has no cyclic-order flips; see ROADMAP).
+import: (perp) -> basic
+
+method tan_at: (point._i, point._k) -> line._t
+  {
+    line: .points(_i, _k) -> _n
+    _k.perp(_n, _t)
+  }
+method foot: (point._p, line._l) -> point._f
+  {
+    line: .points(_p, _f) -> _n
+    _f.perp(_l, _n)
+  }
+
+point: I, K
+circle: .rad(I, K) -> w
+point: {w} -> L; M; N
+line: .tan_at(I, K) -> tk, .tan_at(I, L) -> tl, .tan_at(I, M) -> tm, .tan_at(I, N) -> tn
+point: {tn, tk} -> A
+point: {tk, tl} -> B
+point: {tl, tm} -> C
+point: {tm, tn} -> D
+circle: g
+g.points(A, B, C, D)
+line: .points(A, C) -> ac, .points(B, D) -> bd, .points(K, M) -> km, .points(L, N) -> ln
+point: {tk, tm} -> X
+point: {tn, tl} -> Y
+line: .points(X, Y) -> xy
+point: {xy} -> Z
+// tangents from Z to w
+point: {w} -> Kp; Mp
+line: .points(Z, Kp) -> zk, .points(Z, Mp) -> zm, .points(I, Kp) -> ik, .points(I, Mp) -> im
+Kp.perp(zk, ik)
+Mp.perp(zm, im)
+dist(Kp, Mp) > 0
+point: {zk, g} -> Ap; Bp
+point: {zm, g} -> Cp; Dp
+line: .points(Bp, Cp) -> bpcp, .points(Dp, Ap) -> dpap
+point: .foot(I, bpcp) -> Lp
+point: .foot(I, dpap) -> Np
+line: .points(Ap, Cp) -> apcp, .points(Bp, Dp) -> bpdp, .points(Kp, Mp) -> kpmp, .points(Lp, Np) -> lpnp
+
+assert EightLines:
+  {
+    point: {ac, bd, km, ln, apcp, bpdp, kpmp, lpnp} -> _Q
+  }

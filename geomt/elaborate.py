@@ -466,7 +466,7 @@ class Elaborator:
             return t
         if c is not None and d == (0, 0):
             v = math.radians(c) if dim == (0, 1) else c      
-            if dim[0] != 0:
+            if dim[0] != 0 and c != 0:
                 self._abs = True
             return (("c", v, dim[0]), dim, v)
         return None

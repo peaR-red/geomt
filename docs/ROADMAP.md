@@ -1,9 +1,12 @@
 # GeoMT Roadmap
 
 Status: **v0.1.9**:
+
 - cyclic order of points forced onto a circle as a second invariant of connected families,
 - path tracking on the solution manifold (`--paths`): numerical connectivity certificates and named walls,
 - validation checks now slightly faster on the corpus with the same verdicts.
+
+For information on specific snapshots, browse the entries here or in `CHANGELOG.md`.
 
 ---
 
@@ -17,6 +20,11 @@ Status: **v0.1.9**:
 - [x] Differential fuzz of the numpy rewrites against the loop versions over 1,400+ real and perturbed realizations; 18 new Olympiad/classical programs (`170_`-`187_`), seed sweep 0-7.
 - [x] Special samples (`generic.py`): see CHANGELOG. Pre-existing since v0.1.0's pool regrowth; found through a refuted claim on IMO 2018 P1 reported "partial".
 - [x] Split a statement's clauses into independent groups (they share only earlier objects) and solve them as sub-stages.
+
+### Done in v0.1.9 (2)
+- [x] Problem 10 (eight concurrent lines), E302 on every seed with a different coincidence (`188_`). Fixed in `elaborate.coerce`.
+- [x] Genericity at scale (`generic._detect_scale`, drop cap): on the same figure nearly every sample was "special" through accidental equal-angle pairs of the relaxed tolerance (22 per sample at 20 points) and 8 of 10 samples, with them a whole configuration type, were dropped. See FRAMEWORK 3.2g.
+- [x] Declared facts closed under their consequences (`facts._declared_closure`). FRAMEWORK 3.2h.
 
 ## Done in v0.1.8
 - [x] Before each statement is imposed its equations are evaluated on the pool of the earlier statements; a statement that already holds on all of them is reported as info. Equalities only, objects born before the statement only, a summarized method call is judged as one unit, reported only if implied in every realizable branch; the statement is still imposed and marked `[implied by the statements above]` in section 6. Corpus 141-143; `tests/test_v018.py`.
@@ -32,6 +40,8 @@ Status: **v0.1.9**:
   - `Span.end_line` (an atom on two lines keeps its extent: wide caret on the first line, blame text `l.points(A,B, ...`; the first draft showed one character and `` `l` ``); literals carry `via` (the method calls that expanded them), so blame for a body literal says `(in `.midpoint`, called at main.gmt:3:8: ...)`.
   - In the realization section, forced betweenness of a collinear set is one ordered line (`A, N, M, O, B are collinear, in this order`; 5 points: 10 lines became 1). The case table is unchanged.
   - Corpus 144-149; `tests/test_v0181.py` (19 tests).
+
+---
 
 ## Next: v0.1.10 (the rest of the v0.1.x work)
 Validation engine and analysis, with no language changes.

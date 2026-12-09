@@ -1,7 +1,10 @@
+import math
+
 import numpy as np
 
 EPS_BIG, EPS_SMALL = 1e-2, 1e-3
 DETECT = 1e2
+MAX_ACCIDENTAL = 0.5
 STEPS = (0.1, 0.05, 0.02)
 TRIES = 3
 REPLACE_TRIES = 8
@@ -20,6 +23,13 @@ def _loose_keys(keyer, x, k=LOOSE):
         F.FACT_EPS, F.ANGLE_EPS = old
 
 
+def _detect_scale(npts):
+    from .facts import ANGLE_EPS
+    m = npts * max(npts - 1, 0) * max(npts - 2, 0) / 2.0
+    expected = m * (m - 1) / 2.0 * 2.0 * ANGLE_EPS / math.pi
+    return float(min(DETECT, max(1.0, MAX_ACCIDENTAL / max(expected, 1e-12))))
+
+
 def _exact(keys):
     return {k for k in keys if k[0] in EXACT}
 
@@ -35,8 +45,10 @@ def genericize(ctx, s, pool, sols, fsets, to_sol, keyer):
     from .realize import _scale_o, _stretched, _verify
     found = []
     vis = [o for o in ctx.objs if not o.hidden]
-    if sum(1 for o in vis if o.kind == "point") > MAX_POINTS or len(pool) < 2:
+    npts = sum(1 for o in vis if o.kind == "point")
+    if npts > MAX_POINTS or len(pool) < 2:
         return found
+    detect = _detect_scale(npts)
     rng = np.random.default_rng(0x5EED + len(pool))
     for i, x in enumerate(list(pool)):
         if len(x) != s.n:
@@ -45,7 +57,7 @@ def genericize(ctx, s, pool, sols, fsets, to_sol, keyer):
         if N.shape[1] == 0:
             continue
         size = max(_scale_o(vis, ctx.off, np.asarray(x, float)), 1e-9)
-        have = _exact(_loose_keys(keyer, sols[i], DETECT))
+        have = _exact(_loose_keys(keyer, sols[i], detect))
 
         def step(h):
             g = N @ rng.normal(size=N.shape[1])
@@ -63,7 +75,7 @@ def genericize(ctx, s, pool, sols, fsets, to_sol, keyer):
                 if not ok1:
                     continue
                 ok = True
-                lost_e |= have - _loose_keys(keyer, to_sol(xp), DETECT)
+                lost_e |= have - _loose_keys(keyer, to_sol(xp), detect)
                 if lost_e:
                     break
             if not ok:
@@ -98,9 +110,10 @@ def genericize(ctx, s, pool, sols, fsets, to_sol, keyer):
             if done:
                 break
         found.append([i, len(lost), "replaced" if done else "kept"])
-    drop = [f for f in found if f[2] == "kept"]
-    if drop and len(pool) - len(drop) >= 2:
-        for f in sorted(drop, reverse=True):
-            del pool[f[0]], sols[f[0]], fsets[f[0]]
-            f[2] = "dropped"
+    keep_min = max(2, -(-len(pool) // 2))
+    drop = sorted((f for f in found if f[2] == "kept"), key=lambda f: -f[1])
+    drop = drop[:max(0, len(pool) - keep_min)]
+    for f in sorted(drop, key=lambda f: -f[0]):
+        del pool[f[0]], sols[f[0]], fsets[f[0]]
+        f[2] = "dropped"
     return [tuple(f) for f in found]

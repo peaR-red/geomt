@@ -1,0 +1,7 @@
+// expect: VALID
+// why: `dist(P, Q) > 0` carries no scale. Before v0.1.9 (2) the zero made all lengths of the figure absolute, the gauge pin was dropped and
+// why: large figures slid into the collapse to a point (Problem 10, `188_`).
+point: O, A
+circle: .rad(O, A) -> c
+point: {c} -> P; Q
+dist(P, Q) > 0

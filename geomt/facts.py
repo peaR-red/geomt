@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .ir import LInc, LEq
+from .ir import LInc, LEq, LCenter
 
 FACT_EPS = 1e-7
 ANGLE_EPS = 1e-7
@@ -129,26 +129,81 @@ def _angle_key(a, v, c):
     return ((a.id, v.id, c.id) if a.id < c.id else (c.id, v.id, a.id))
 
 
-def _declared_incidence(pos):
-    return {(l.p.id, l.c.id) for l in pos if isinstance(l, LInc) and l.pos}
+def _scalar_key(e):
+    t = e[0]
+    if t == "d":
+        return ("d", tuple(sorted((e[1].id, e[2].id))))
+    if t == "a":
+        return ("a", _angle_key(e[1], e[2], e[3]))
+    if t == "r":
+        return ("r", e[1].id)
+    if t == "c":
+        return ("c", e[1])
+    return None
 
 
-def _declared_scalar_equalities(pos):
-    eqdist, eqangle = set(), set()
+def _declared_closure(pos):
+    parent = {}
+
+    def find(a):
+        parent.setdefault(a, a)
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        parent[find(a)] = find(b)
+
+    centers = defaultdict(list)
+    for l in pos:
+        if isinstance(l, LCenter) and l.pos:
+            centers[l.c.id].append(l.o)
+    for l in pos:
+        if isinstance(l, LInc) and l.pos and l.c.kind == "circle":
+            for o in centers.get(l.c.id, ()):
+                if o.id != l.p.id:
+                    union(("d", tuple(sorted((o.id, l.p.id)))), ("r", l.c.id))
     for l in pos:
         if not isinstance(l, LEq) or not l.pos:
             continue
-        a, b = l.a, l.b
-        if a[0] == b[0] == "d":
-            sa = tuple(sorted((a[1].id, a[2].id)))
-            sb = tuple(sorted((b[1].id, b[2].id)))
-            if sa != sb:
-                eqdist.add(tuple(sorted((sa, sb))))
-        elif a[0] == b[0] == "a":
-            aa = _angle_key(a[1], a[2], a[3])
-            ab = _angle_key(b[1], b[2], b[3])
-            if aa != ab:
-                eqangle.add(tuple(sorted((aa, ab))))
+        ka, kb = _scalar_key(l.a), _scalar_key(l.b)
+        if ka is None or kb is None:
+            continue
+        tag = "a" if "a" in (ka[0], kb[0]) else "d"
+        ka = ("c", tag, ka[1]) if ka[0] == "c" else ka
+        kb = ("c", tag, kb[1]) if kb[0] == "c" else kb
+        union(ka, kb)
+
+    classes = defaultdict(list)
+    for k in list(parent):
+        classes[find(k)].append(k)
+    eqdist, eqangle, inc = set(), set(), set()
+    for members in classes.values():
+        ds = sorted(k[1] for k in members if k[0] == "d")
+        for a, b in itertools.combinations(ds, 2):
+            eqdist.add((a, b))
+        an = sorted(k[1] for k in members if k[0] == "a")
+        for a, b in itertools.combinations(an, 2):
+            eqangle.add((a, b))
+        for k in members:
+            if k[0] == "r":
+                for o in centers.get(k[1], ()):
+                    for m in members:
+                        if m[0] == "d" and o.id in m[1]:
+                            other = m[1][0] if m[1][1] == o.id else m[1][1]
+                            if other != o.id:
+                                inc.add((other, k[1]))
+    return inc, eqdist, eqangle
+
+
+def _declared_incidence(pos):
+    inc = {(l.p.id, l.c.id) for l in pos if isinstance(l, LInc) and l.pos}
+    return inc | _declared_closure(pos)[0]
+
+
+def _declared_scalar_equalities(pos):
+    _, eqdist, eqangle = _declared_closure(pos)
     return eqdist, eqangle
 
 
@@ -384,8 +439,6 @@ def analyze_facts(objs, off, realizations, pos, per_sample=None, keys=None):
     results = []
     exact_kinds = {"inc", "col", "eqdist", "eqangle"}
     everywhere = frozenset(range(total))
-    # forced = in every sample: one C-level intersection (with 80k equal-angle facts per sample, counting every
-    # fact of every sample in a dict was the main cost); only the rest needs a count
     common = set.intersection(*sets) if sets else set()
     for key in common:
         results.append(FactResult(Fact(*key), total, total, "forced", everywhere))

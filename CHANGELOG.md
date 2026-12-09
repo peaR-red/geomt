@@ -4,6 +4,34 @@ One entry per version past v0.1.8 (from the initial Git commit), newest first. E
 
 ---
 
+## v0.1.9 (2)
+
+### Overview
+
+**Fixes**
+
+- Zero-length scalars being treated as absolute (see `tests/corpus/stress/188_problem10_eight_concurrent_lines.gmt`).
+- Genericity test at scale.
+- The report lists *non-declared* consequences, but "declared" meant the literals only. Now it is their closure.
+
+### Files
+
+**Added** (4)
+
+| File | What |
+|---|---|
+| `tests/corpus/regression/168_`, `169_`, `170_` | `.rad` point on its circle; transitive declared equalities; zero length is not absolute |
+| `tests/corpus/stress/188_problem10_eight_concurrent_lines.gmt` | the full Problem 10 encoding |
+
+**Modified** (7)
+
+| File | Change |
+|---|---|
+| `geomt/elaborate.py` | `coerce`: a zero constant does not make a literal absolute |
+| `geomt/facts.py` | `_scalar_key`, `_declared_closure`; `_declared_incidence` and `_declared_scalar_equalities` use it |
+| `geomt/generic.py` | `_detect_scale`, `MAX_ACCIDENTAL`; the drop cap |
+| `docs/FRAMEWORK.md`, `docs/ROADMAP.md`, `tests/corpus/*/MANIFEST.tsv` | notes; rows |
+
 ## v0.1.9 (1)
 
 ### Overview

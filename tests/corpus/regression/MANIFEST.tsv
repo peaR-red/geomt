@@ -125,3 +125,6 @@ file	expected	category
 143_implied_wrong_value_is_refuted.gmt	E301	case-study
 166_assert_one_line_hypothesis.gmt	VALID	assertions
 167_cyclic_order_four_points.gmt	VALID	configuration-types
+168_rad_point_lies_on_its_circle.gmt	VALID	facts
+169_declared_equalities_are_transitive.gmt	VALID	facts
+170_zero_length_is_not_absolute.gmt	VALID	absolute-lengths

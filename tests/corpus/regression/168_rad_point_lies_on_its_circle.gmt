@@ -1,0 +1,5 @@
+// expect: VALID
+// why: `.rad(O, A)` is `center = O`, `radius = dist(A, O)`: A on the circle (and OA = OB for B on it) is the definition, not a forced fact to report.
+// why: Before v0.1.9 (2) the report listed "A lies on circle c" and "OA = OB" as unspecified forced realizations; only the base angles remain.
+point: O, A, B
+circle: .rad(O, A) && .points(B) -> c

@@ -1,0 +1,7 @@
+// expect: VALID
+// why: AB = CD and CD = EF declare AB = EF; the same through a constant (GH = 3, IJ = 3). Before v0.1.9 (2) the closure was reported as a forced fact.
+point: A, B, C, D, E, F, G, H, I, J
+dist(A, B) = dist(C, D)
+dist(C, D) = dist(E, F)
+dist(G, H) = 3
+dist(I, J) = 3
